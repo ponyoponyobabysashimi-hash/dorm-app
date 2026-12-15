@@ -72,6 +72,11 @@ export const SCHEMA: string[] = [
   `CREATE INDEX IF NOT EXISTS comments_parent ON comments(parent_type, parent_id)`,
   `CREATE TABLE IF NOT EXISTS likes (target_type TEXT NOT NULL, target_id TEXT NOT NULL, device_id TEXT NOT NULL, PRIMARY KEY (target_type, target_id, device_id))`,
   `CREATE TABLE IF NOT EXISTS reports (target_type TEXT NOT NULL, target_id TEXT NOT NULL, device_id TEXT NOT NULL, PRIMARY KEY (target_type, target_id, device_id))`,
+  `CREATE TABLE IF NOT EXISTS complaint_msgs (
+    id TEXT PRIMARY KEY, device_id TEXT NOT NULL, from_admin INTEGER NOT NULL, room_no TEXT, name TEXT,
+    body TEXT NOT NULL, photos TEXT NOT NULL DEFAULT '[]', created_at TEXT NOT NULL, read_by_admin INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE INDEX IF NOT EXISTS complaint_device ON complaint_msgs(device_id, created_at)`,
   `CREATE TABLE IF NOT EXISTS login_fails (key TEXT PRIMARY KEY, count INTEGER NOT NULL, first_at TEXT NOT NULL)`,
 ];
 
