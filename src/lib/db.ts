@@ -19,6 +19,24 @@ export const SCHEMA: string[] = [
   )`,
   // (호실, 이름) 쌍은 한 기기에만. 호실이 다른 동명이인은 괜찮다.
   `CREATE UNIQUE INDEX IF NOT EXISTS devices_room_name ON devices(room, name) WHERE room IS NOT NULL`,
+  `CREATE TABLE IF NOT EXISTS reservations (
+    id TEXT PRIMARY KEY,
+    room TEXT NOT NULL,
+    seat TEXT,
+    op_day TEXT NOT NULL,
+    slot_id TEXT NOT NULL,
+    start_min INTEGER NOT NULL,
+    end_min INTEGER NOT NULL,
+    device_id TEXT NOT NULL,
+    room_no TEXT NOT NULL,
+    name TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active',
+    reject_reason TEXT,
+    created_at TEXT NOT NULL
+  )`,
+  // 같은 자리·같은 시간대는 한 명만 (06:50 동시 예약을 DB가 막는다)
+  `CREATE UNIQUE INDEX IF NOT EXISTS res_seat ON reservations(room, seat, op_day, slot_id) WHERE status = 'active' AND seat IS NOT NULL`,
+  `CREATE INDEX IF NOT EXISTS res_device ON reservations(device_id, op_day)`,
   `CREATE TABLE IF NOT EXISTS login_fails (key TEXT PRIMARY KEY, count INTEGER NOT NULL, first_at TEXT NOT NULL)`,
 ];
 
