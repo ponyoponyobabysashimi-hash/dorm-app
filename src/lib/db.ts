@@ -54,6 +54,24 @@ export const SCHEMA: string[] = [
   // who = 기기 ID 또는 'admin'
   `CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, who TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, created_at TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS push_who ON push_subs(who)`,
+  `CREATE TABLE IF NOT EXISTS notices (
+    id TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, photos TEXT NOT NULL DEFAULT '[]',
+    pinned INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+  )`,
+  // mod: AI 판정 pending | ok | suspect | severe | unchecked. hidden_by: ai | reports | admin
+  `CREATE TABLE IF NOT EXISTS posts (
+    id TEXT PRIMARY KEY, device_id TEXT NOT NULL, anonymous INTEGER NOT NULL, room_no TEXT NOT NULL, name TEXT NOT NULL,
+    body TEXT NOT NULL, photos TEXT NOT NULL DEFAULT '[]', hidden INTEGER NOT NULL DEFAULT 0, hidden_by TEXT,
+    mod TEXT NOT NULL DEFAULT 'pending', answered_at TEXT, created_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS comments (
+    id TEXT PRIMARY KEY, parent_type TEXT NOT NULL, parent_id TEXT NOT NULL, device_id TEXT, anonymous INTEGER NOT NULL,
+    room_no TEXT, name TEXT, body TEXT NOT NULL, official INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0,
+    hidden_by TEXT, mod TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS comments_parent ON comments(parent_type, parent_id)`,
+  `CREATE TABLE IF NOT EXISTS likes (target_type TEXT NOT NULL, target_id TEXT NOT NULL, device_id TEXT NOT NULL, PRIMARY KEY (target_type, target_id, device_id))`,
+  `CREATE TABLE IF NOT EXISTS reports (target_type TEXT NOT NULL, target_id TEXT NOT NULL, device_id TEXT NOT NULL, PRIMARY KEY (target_type, target_id, device_id))`,
   `CREATE TABLE IF NOT EXISTS login_fails (key TEXT PRIMARY KEY, count INTEGER NOT NULL, first_at TEXT NOT NULL)`,
 ];
 
