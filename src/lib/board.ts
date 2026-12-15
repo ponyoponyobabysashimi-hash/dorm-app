@@ -12,9 +12,10 @@ const table = (t: TargetType) => ({ notice: "notices", post: "posts", comment: "
 const validBody = (s: string, max: number) => s.trim().length > 0 && s.length <= max;
 const parsePhotos = (v: unknown): string[] => JSON.parse(String(v ?? "[]"));
 
-async function exists(c: Client, type: TargetType, id: string): Promise<boolean> {
-  const r = await c.execute({ sql: `SELECT 1 FROM ${table(type)} WHERE id = ?`, args: [id] });
-  return r.rows.length > 0;
+/** 학생이 반응(댓글·좋아요·신고)할 수 있는 글인가: 있고, 가려지지 않았다 */
+async function visible(c: Client, type: TargetType, id: string): Promise<boolean> {
+  const r = await c.execute({ sql: `SELECT ${type === "notice" ? "0" : "hidden"} AS h FROM ${table(type)} WHERE id = ?`, args: [id] });
+  return r.rows.length > 0 && !Number(r.rows[0].h);
 }
 
 /* ---------- 공지 (사감 전용 쓰기) ---------- */
@@ -56,11 +57,23 @@ export async function listNotices(c: Client, viewer: Viewer): Promise<NoticeView
           FROM notices n ORDER BY n.pinned DESC, n.created_at DESC LIMIT 100`,
     args: [viewer],
   });
-  return r.rows.map((x) => ({
-    id: String(x.id), title: String(x.title), body: String(x.body), photos: parsePhotos(x.photos), pinned: !!x.pinned,
-    createdAt: String(x.created_at), updatedAt: String(x.updated_at),
-    likeCount: Number(x.like_count), commentCount: Number(x.comment_count), liked: !!Number(x.liked),
-  }));
+  return r.rows.map(toNotice);
+}
+
+const toNotice = (x: Row): NoticeView => ({
+  id: String(x.id), title: String(x.title), body: String(x.body), photos: parsePhotos(x.photos), pinned: !!x.pinned,
+  createdAt: String(x.created_at), updatedAt: String(x.updated_at),
+  likeCount: Number(x.like_count), commentCount: Number(x.comment_count), liked: !!Number(x.liked),
+});
+
+export async function getNotice(c: Client, id: string, viewer: Viewer): Promise<NoticeView | null> {
+  const r = await c.execute({
+    sql: `SELECT n.*, ${counts("notice", "n")},
+            (SELECT COUNT(*) FROM comments m WHERE m.parent_type = 'notice' AND m.parent_id = n.id AND m.hidden = 0) AS comment_count
+          FROM notices n WHERE n.id = ?`,
+    args: [viewer, id],
+  });
+  return r.rows.length ? toNotice(r.rows[0]) : null;
 }
 
 /* ---------- 게시판 ---------- */
@@ -129,7 +142,7 @@ export async function getPost(c: Client, id: string, viewer: Viewer): Promise<Po
 export async function addComment(
   c: Client, i: { deviceId: string; parentType: "notice" | "post"; parentId: string; body: string; anonymous: boolean; now?: Date },
 ): Promise<WriteResult> {
-  if (!validBody(i.body, 1000) || !(await exists(c, i.parentType, i.parentId))) return { ok: false, reason: "invalid" };
+  if (!validBody(i.body, 1000) || !(await visible(c, i.parentType, i.parentId))) return { ok: false, reason: "invalid" };
   const who = await getIdentity(c, i.deviceId);
   if (!who) return { ok: false, reason: "no_identity" };
   const id = crypto.randomUUID();
@@ -165,7 +178,7 @@ export async function listComments(c: Client, parentType: "notice" | "post", par
 /* ---------- 좋아요 · 신고 ---------- */
 
 export async function toggleLike(c: Client, deviceId: string, type: TargetType, id: string): Promise<{ liked: boolean; count: number }> {
-  if (!(await exists(c, type, id))) throw new Error("없는 글");
+  if (!(await visible(c, type, id))) throw new Error("없는 글");
   const del = await c.execute({ sql: "DELETE FROM likes WHERE target_type = ? AND target_id = ? AND device_id = ?", args: [type, id, deviceId] });
   if (!del.rowsAffected) await c.execute({ sql: "INSERT INTO likes (target_type, target_id, device_id) VALUES (?, ?, ?)", args: [type, id, deviceId] });
   const n = await c.execute({ sql: "SELECT COUNT(*) AS n FROM likes WHERE target_type = ? AND target_id = ?", args: [type, id] });
@@ -174,7 +187,11 @@ export async function toggleLike(c: Client, deviceId: string, type: TargetType, 
 
 /** 서로 다른 기기의 신고가 기준 이상이면 가린다. hidden:true면 부른 쪽이 사감에게 알린다. */
 export async function report(c: Client, deviceId: string, type: "post" | "comment", id: string): Promise<{ hidden: boolean }> {
-  if (!(await exists(c, type, id))) throw new Error("없는 글");
+  if (!(await visible(c, type, id))) return { hidden: false }; // 이미 가려졌거나 없는 글: 할 일 없음
+  if (type === "comment") {
+    const o = await c.execute({ sql: "SELECT official FROM comments WHERE id = ?", args: [id] });
+    if (Number(o.rows[0].official)) return { hidden: false }; // 사감 공식 답변은 신고로 못 가린다
+  }
   await c.execute({ sql: "INSERT OR IGNORE INTO reports (target_type, target_id, device_id) VALUES (?, ?, ?)", args: [type, id, deviceId] });
   const n = await c.execute({ sql: "SELECT COUNT(*) AS n FROM reports WHERE target_type = ? AND target_id = ?", args: [type, id] });
   if (Number(n.rows[0].n) < (await getSetting(c, "report_threshold"))) return { hidden: false };
@@ -204,8 +221,10 @@ export async function setHidden(c: Client, type: "post" | "comment", id: string,
   await c.batch(stmts, "write");
 }
 
-/** 사감 전용 삭제. 딸린 댓글·좋아요·신고도 지운다. */
-export async function deleteItem(c: Client, type: TargetType, id: string): Promise<void> {
+/** 사감 전용 삭제. 딸린 댓글·좋아요·신고도 지운다. 지운 글의 사진 id를 돌려준다(파일은 부른 쪽이 지움). */
+export async function deleteItem(c: Client, type: TargetType, id: string): Promise<string[]> {
+  const ph = type === "comment" ? null : await c.execute({ sql: `SELECT photos FROM ${table(type)} WHERE id = ?`, args: [id] });
+  const photos = ph?.rows.length ? parsePhotos(ph.rows[0].photos) : [];
   const stmts = [
     { sql: "DELETE FROM likes WHERE target_type = ? AND target_id = ?", args: [type, id] },
     { sql: "DELETE FROM reports WHERE target_type = ? AND target_id = ?", args: [type, id] },
@@ -219,20 +238,36 @@ export async function deleteItem(c: Client, type: TargetType, id: string): Promi
     );
   }
   await c.batch(stmts, "write");
+  return photos;
 }
 
-export type Flagged = { type: "post" | "comment"; id: string; parentId: string | null; body: string; mod: Mod; hidden: boolean; hiddenBy: string | null; createdAt: string };
+export type Flagged = { type: "post" | "comment"; id: string; parentId: string | null; parentType: "notice" | "post" | null; body: string; mod: Mod; hidden: boolean; hiddenBy: string | null; createdAt: string };
 
-/** AI 의심·심각·검사 안 됨, 또는 가려진 글·댓글 */
+/** 사감이 먼저 볼 것: AI 의심·심각, 또는 가려진 글·댓글. "검사 안 됨"은 넣지 않는다(키가 없으면 전부라서 급한 것이 묻힌다) */
 export async function flagged(c: Client): Promise<Flagged[]> {
-  const cond = "(mod IN ('suspect','severe','unchecked') OR hidden = 1)";
+  const cond = "(mod IN ('suspect','severe') OR hidden = 1)";
   const r = await c.execute(`
-    SELECT 'post' AS type, id, NULL AS parent_id, body, mod, hidden, hidden_by, created_at FROM posts WHERE ${cond}
+    SELECT 'post' AS type, id, NULL AS parent_id, NULL AS parent_type, body, mod, hidden, hidden_by, created_at FROM posts WHERE ${cond}
     UNION ALL
-    SELECT 'comment', id, parent_id, body, mod, hidden, hidden_by, created_at FROM comments WHERE ${cond}
+    SELECT 'comment', id, parent_id, parent_type, body, mod, hidden, hidden_by, created_at FROM comments WHERE ${cond}
     ORDER BY created_at DESC LIMIT 200`);
   return r.rows.map((x) => ({
-    type: x.type as "post" | "comment", id: String(x.id), parentId: x.parent_id === null ? null : String(x.parent_id), body: String(x.body),
+    type: x.type as "post" | "comment", id: String(x.id), parentId: x.parent_id === null ? null : String(x.parent_id),
+    parentType: x.parent_type === null ? null : (String(x.parent_type) as "notice" | "post"), body: String(x.body),
     mod: x.mod as Mod, hidden: !!x.hidden, hiddenBy: x.hidden_by === null ? null : String(x.hidden_by), createdAt: String(x.created_at),
   }));
+}
+
+/** 사진 보기 권한: 사감은 전부. 학생은 공지 사진, 보이는 청원 사진, 자기 글·자기 민원 사진만 */
+export async function photoAllowed(c: Client, photoId: string, viewer: Viewer): Promise<boolean> {
+  if (viewer === "admin") return true;
+  const q = `%"${photoId}"%`;
+  const r = await c.execute({
+    sql: `SELECT 1 FROM notices WHERE photos LIKE ?
+          UNION ALL SELECT 1 FROM posts WHERE photos LIKE ? AND (hidden = 0 OR device_id = ?)
+          UNION ALL SELECT 1 FROM complaint_msgs WHERE photos LIKE ? AND device_id = ?
+          LIMIT 1`,
+    args: [q, q, viewer, q, viewer],
+  });
+  return r.rows.length > 0;
 }

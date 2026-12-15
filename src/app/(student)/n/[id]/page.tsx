@@ -4,14 +4,14 @@ import { Comments } from "@/components/Comments";
 import { Icon } from "@/components/Icon";
 import { Photos } from "@/components/Photos";
 import { LikeButton } from "@/components/Reactions";
-import { listComments, listNotices } from "@/lib/board";
+import { getNotice, listComments } from "@/lib/board";
 import { ago } from "@/lib/format";
 import { needStudent } from "@/lib/guard";
 
 export default async function NoticePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { c, deviceId } = await needStudent();
-  const n = (await listNotices(c, deviceId)).find((x) => x.id === id);
+  const n = await getNotice(c, id, deviceId);
   if (!n) notFound();
   const comments = await listComments(c, "notice", id, deviceId);
   return (

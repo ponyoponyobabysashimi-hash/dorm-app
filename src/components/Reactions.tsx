@@ -16,7 +16,7 @@ export function LikeButton({ type, id, liked, count, label = "좋아요" }: { ty
       onClick={(e) => {
         e.preventDefault();
         set({ liked: !s.liked, count: s.count + (s.liked ? -1 : 1) });
-        start(async () => set(await like(type, id)));
+        start(async () => set((await like(type, id)) ?? { liked, count }));
       }}
     >
       <Icon name="heart" size={18} filled={s.liked} />

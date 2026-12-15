@@ -20,7 +20,7 @@ const defaultSlots = (): Slot[] => [
 ];
 
 const DEFAULTS: { [K in SettingKey]: () => Settings[K] } = {
-  entry_code: () => process.env.ENTRY_CODE || "000000",
+  entry_code: () => process.env.ENTRY_CODE || "", // 비어 있으면 아무도 못 들어온다(저장소에 고정 코드 없음)
   code_version: () => 1,
   report_threshold: () => 5,
   slots: () => ({ info: defaultSlots(), seminar: defaultSlots(), gym: defaultSlots() }),
@@ -51,8 +51,8 @@ const opMin = (hm: string) => {
 export function cleanSlots(rows: { start: string; end: string }[]): Slot[] | null {
   const kept = rows.filter((r) => r.start || r.end);
   if (kept.some((r) => !HM.test(r.start) || !HM.test(r.end) || opMin(r.start) >= opMin(r.end) || opMin(r.end) > 1440 + 120)) return null;
-  return kept
-    .sort((a, b) => opMin(a.start) - opMin(b.start))
-    .map((r) => ({ id: `t${opMin(r.start)}-${opMin(r.end)}`, start: r.start, end: r.end }))
-    .filter((s, i, all) => all.findIndex((x) => x.id === s.id) === i);
+  const sorted = kept.sort((a, b) => opMin(a.start) - opMin(b.start));
+  // 한 방 안에서 시간대가 겹치면 학생이 헷갈린다: 거부
+  if (sorted.some((r, i) => i > 0 && opMin(r.start) < opMin(sorted[i - 1].end))) return null;
+  return sorted.map((r) => ({ id: `t${opMin(r.start)}-${opMin(r.end)}`, start: r.start, end: r.end }));
 }

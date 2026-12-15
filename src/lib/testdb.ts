@@ -5,6 +5,7 @@ import { applySchema } from "./db";
 export async function testDb(): Promise<Client> {
   const c = createClient({ url: ":memory:" });
   await applySchema(c);
+  await c.execute("INSERT INTO settings (key, value) VALUES ('entry_code', '\"000000\"')"); // 시험용 입장 코드
   return c;
 }
 
@@ -13,7 +14,7 @@ let seq = 0;
 export async function testStudent(c: Client, room?: string, name?: string): Promise<string> {
   const { enterCode } = await import("./access");
   const { bindIdentity } = await import("./identity");
-  const r = await enterCode(c, process.env.ENTRY_CODE || "000000", `t${seq++}`, new Date());
+  const r = await enterCode(c, "000000", `t${seq++}`, new Date());
   if (!r.ok) throw new Error("enter failed");
   if (room && name && (await bindIdentity(c, r.deviceId, room, name)) !== "ok") throw new Error("bind failed");
   return r.deviceId;

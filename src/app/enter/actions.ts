@@ -6,7 +6,7 @@ import { ready } from "@/lib/db";
 import { currentDevice, limitKeyFromRequest, setDeviceCookie } from "@/lib/session";
 
 export async function enter(f: FormData) {
-  const code = String(f.get("code") ?? "").replace(/\D/g, "").slice(0, 12);
+  const code = String(f.get("code") ?? "").replace(/\D/g, "").slice(0, 6);
   const { key, ip } = await limitKeyFromRequest();
   const r = await enterCode(await ready(), code, key, new Date(), (await currentDevice()) ?? undefined, ip);
   if (!r.ok) redirect(`/enter?m=${r.reason}`);

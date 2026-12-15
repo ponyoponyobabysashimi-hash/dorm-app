@@ -79,7 +79,7 @@ export default async function AdminBoard({ searchParams }: { searchParams: Promi
   }
 
   const [flags, posts] = await Promise.all([flagged(c), listPosts(c, { sort: "new", viewer: "admin" })]);
-  const urgent = flags.filter((f) => f.mod === "suspect" || f.mod === "severe" || f.hidden);
+  const urgent = flags;
   return (
     <main>
       <header className="top"><h1>게시판 관리</h1></header>
@@ -94,7 +94,9 @@ export default async function AdminBoard({ searchParams }: { searchParams: Promi
           </div>
           <p className="body" style={{ color: "var(--ink)", display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{f.body}</p>
           <div className="actions" style={{ gap: 8 }}>
-            <Link className="btn small ghost" href={`/admin/board?p=${f.type === "post" ? f.id : f.parentId}`}>{f.type === "post" ? "글 보기" : "원글 보기"}</Link>
+            {f.parentType === "notice" ? <span className="chip gray">공지 댓글</span> : (
+              <Link className="btn small ghost" href={`/admin/board?p=${f.type === "post" ? f.id : f.parentId}`}>{f.type === "post" ? "글 보기" : "원글 보기"}</Link>
+            )}
           </div>
           <Tools type={f.type} id={f.id} hidden={f.hidden} />
         </div>

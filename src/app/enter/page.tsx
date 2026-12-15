@@ -20,7 +20,7 @@ export default async function EnterPage({ searchParams }: { searchParams: Promis
       <form action={enter}>
         <label className="field">
           <span>입장 코드</span>
-          <input className="input code-input" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={12} required autoFocus />
+          <input className="input code-input" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} required autoFocus />
         </label>
         {m && MSG[m] && <p className="notice error" role="alert" style={{ margin: "12px 0 0" }}>{MSG[m]}</p>}
         <button className="btn block" style={{ marginTop: 20 }}>들어가기</button>

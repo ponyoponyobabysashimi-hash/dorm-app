@@ -40,23 +40,33 @@ export async function reserve(c: Client, i: ReserveInput): Promise<ReserveResult
   const day = opDay(i.now);
   const cap = i.room === "gym" ? await getSetting(c, "gym_capacity") : 0;
   const id = crypto.randomUUID();
-  // 겹침·정원 검사와 삽입을 한 문장으로 해서 동시에 눌러도 어긋나지 않게 한다
+  // 겹침·자리·정원 검사와 삽입을 한 문장으로 해서 동시에 눌러도 어긋나지 않게 한다.
+  // 자리·정원은 시간대 id가 아니라 실제 시각(분)으로 본다: 사감이 시간대를 고쳐도 같은 시간 같은 자리는 한 명.
   try {
     const r = await c.execute({
       sql: `INSERT INTO reservations (id, room, seat, op_day, slot_id, start_min, end_min, device_id, room_no, name, created_at)
             SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
             WHERE NOT EXISTS (SELECT 1 FROM reservations WHERE device_id = ? AND op_day = ? AND status = 'active' AND start_min < ? AND end_min > ?)
-              AND (? = 0 OR (SELECT COUNT(*) FROM reservations WHERE room = ? AND op_day = ? AND slot_id = ? AND status = 'active') < ?)`,
+              AND NOT EXISTS (SELECT 1 FROM reservations WHERE room = ? AND seat = ? AND op_day = ? AND status = 'active' AND start_min < ? AND end_min > ?)
+              AND (? = 0 OR (SELECT COUNT(*) FROM reservations WHERE room = ? AND op_day = ? AND status = 'active' AND start_min < ? AND end_min > ?) < ?)`,
       args: [
         id, i.room, i.seat, day, i.slotId, start, end, i.deviceId, who.room, who.name, i.now.toISOString(),
         i.deviceId, day, end, start,
-        cap, i.room, day, i.slotId, cap,
+        i.room, i.seat, day, end, start,
+        cap, i.room, day, end, start, cap,
       ],
     });
     if (r.rowsAffected) return { ok: true, id };
   } catch (e) {
     if (String(e).includes("UNIQUE")) return { ok: false, reason: "taken" };
     throw e;
+  }
+  if (i.seat !== null) {
+    const t = await c.execute({
+      sql: "SELECT 1 FROM reservations WHERE room = ? AND seat = ? AND op_day = ? AND status = 'active' AND start_min < ? AND end_min > ?",
+      args: [i.room, i.seat, day, end, start],
+    });
+    if (t.rows.length) return { ok: false, reason: "taken" };
   }
   const o = await c.execute({
     sql: "SELECT 1 FROM reservations WHERE device_id = ? AND op_day = ? AND status = 'active' AND start_min < ? AND end_min > ?",
@@ -84,16 +94,17 @@ export async function rejectReservation(c: Client, id: string, reason: string): 
   return r.rows.length ? { deviceId: String(r.rows[0].device_id) } : null;
 }
 
-export type BoardItem = { id: string; slotId: string; seat: string | null; roomNo: string; name: string; mine: boolean };
+export type BoardItem = { id: string; slotId: string; seat: string | null; roomNo: string; name: string; mine: boolean; startMin: number; endMin: number };
 
 export async function roomBoard(c: Client, room: RoomId, day: string, viewer?: string): Promise<BoardItem[]> {
   const r = await c.execute({
-    sql: "SELECT id, slot_id, seat, room_no, name, device_id FROM reservations WHERE room = ? AND op_day = ? AND status = 'active' ORDER BY start_min, created_at",
+    sql: "SELECT id, slot_id, seat, room_no, name, device_id, start_min, end_min FROM reservations WHERE room = ? AND op_day = ? AND status = 'active' ORDER BY start_min, created_at",
     args: [room, day],
   });
   return r.rows.map((x) => ({
     id: String(x.id), slotId: String(x.slot_id), seat: x.seat === null ? null : String(x.seat),
     roomNo: String(x.room_no), name: String(x.name), mine: x.device_id === viewer,
+    startMin: Number(x.start_min), endMin: Number(x.end_min),
   }));
 }
 

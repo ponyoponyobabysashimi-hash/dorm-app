@@ -13,7 +13,7 @@ import { rejectOuting } from "@/lib/outings";
 import { saveSub, sendTo, sendToAllStudents, sendToMany, type PushSub } from "@/lib/push";
 import { rejectReservation } from "@/lib/reservations";
 import { cleanSlots, getSetting, setSetting } from "@/lib/settings";
-import { saveJpeg } from "@/lib/uploads";
+import { removeUploads, saveJpeg } from "@/lib/uploads";
 import { adminLogin, adminLogout, limitKeyFromRequest } from "@/lib/session";
 
 // 서버 함수는 주소로 바로 불릴 수 있어서 모두 needAdmin()으로 다시 확인한다.
@@ -47,7 +47,8 @@ export async function saveAdminSubscription(sub: PushSub): Promise<void> {
 
 export async function rejectRes(f: FormData) {
   const c = await needAdmin();
-  const reason = str(f, "reason").slice(0, 200) || "사감선생님이 거절했어요";
+  const reason = str(f, "reason").slice(0, 200);
+  if (!reason) redirect("/admin"); // 거절 이유는 꼭 적는다
   const r = await rejectReservation(c, str(f, "id"), reason);
   if (r) after(() => quiet(sendTo(c, r.deviceId, { title: "특별실 예약이 거절됐어요", body: reason, url: "/rooms", tag: "reject" })));
   revalidatePath("/admin");
@@ -55,7 +56,8 @@ export async function rejectRes(f: FormData) {
 
 export async function rejectOut(f: FormData) {
   const c = await needAdmin();
-  const reason = str(f, "reason").slice(0, 200) || "사감선생님이 거절했어요";
+  const reason = str(f, "reason").slice(0, 200);
+  if (!reason) redirect("/admin");
   const r = await rejectOuting(c, str(f, "id"), reason);
   if (r) after(() => quiet(sendTo(c, r.deviceId, { title: "외출·외박 신청이 거절됐어요", body: reason, url: "/out", tag: "reject" })));
   revalidatePath("/admin");
@@ -73,7 +75,7 @@ export async function hideItem(f: FormData) {
 
 export async function removeItem(f: FormData) {
   const c = await needAdmin();
-  await deleteItem(c, kind(f), str(f, "id"));
+  await removeUploads(await deleteItem(c, kind(f), str(f, "id")));
   revalidatePath("/admin/board");
 }
 
@@ -129,7 +131,7 @@ export async function saveNotice(f: FormData) {
 
 export async function removeNotice(f: FormData) {
   const c = await needAdmin();
-  await deleteItem(c, "notice", str(f, "id"));
+  await removeUploads(await deleteItem(c, "notice", str(f, "id")));
   revalidatePath("/", "layout");
   redirect("/admin/notices?m=deleted");
 }
@@ -139,7 +141,7 @@ export async function removeNotice(f: FormData) {
 export async function setEntryCode(f: FormData) {
   const c = await needAdmin();
   const code = str(f, "code");
-  if (!/^\d{4,12}$/.test(code)) redirect("/admin/settings?m=code_invalid");
+  if (!/^\d{4,6}$/.test(code)) redirect("/admin/settings?m=code_invalid");
   await changeEntryCode(c, code);
   redirect("/admin/settings?m=code_saved");
 }

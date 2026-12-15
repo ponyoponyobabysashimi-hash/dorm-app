@@ -25,7 +25,7 @@ export default async function AdminHome() {
     adminThreads(c),
     getSetting(c, "slots"),
   ]);
-  const waiting = flags.filter((f) => f.mod === "suspect" || f.mod === "severe" || f.hidden).length;
+  const waiting = flags.length;
   const unread = threads.reduce((n, t) => n + t.unread, 0);
   const slotText = (room: RoomId, id: string) => {
     const s = slots[room].find((x) => x.id === id);

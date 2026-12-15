@@ -10,6 +10,8 @@ export type Outing = {
 };
 
 const LOCAL = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/; // 한국 시간 YYYY-MM-DDTHH:mm
+/** 꼴뿐 아니라 달력에 있는 날짜·시각인지(2월 30일, 25시 같은 것 거부) */
+const realLocal = (v: string) => LOCAL.test(v) && new Date(`${v}:00Z`).toISOString().slice(0, 16) === v;
 
 export async function createOuting(
   c: Client,
@@ -17,7 +19,7 @@ export async function createOuting(
 ): Promise<{ ok: true; id: string } | { ok: false; reason: "no_identity" | "invalid" }> {
   const reason = i.reason.trim();
   if (!["외출", "외박"].includes(i.kind) || !reason || reason.length > 200) return { ok: false, reason: "invalid" };
-  if (!LOCAL.test(i.leaveAt) || !LOCAL.test(i.returnAt) || i.returnAt <= i.leaveAt) return { ok: false, reason: "invalid" };
+  if (!realLocal(i.leaveAt) || !realLocal(i.returnAt) || i.returnAt <= i.leaveAt) return { ok: false, reason: "invalid" };
   const who = await getIdentity(c, i.deviceId);
   if (!who) return { ok: false, reason: "no_identity" };
   const id = crypto.randomUUID();

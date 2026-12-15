@@ -7,7 +7,7 @@ import { getSetting } from "@/lib/settings";
 
 const MSG: Record<string, { ok: boolean; text: string }> = {
   code_saved: { ok: true, text: "입장 코드를 바꿨어요. 모든 학생이 새 코드를 한 번 넣어야 해요(등록한 이름은 그대로)." },
-  code_invalid: { ok: false, text: "입장 코드는 숫자 4~12자리로 정해 주세요." },
+  code_invalid: { ok: false, text: "입장 코드는 숫자 4~6자리로 정해 주세요." },
   slots_saved: { ok: true, text: "시간대를 저장했어요." },
   slots_invalid: { ok: false, text: "시간대를 확인해 주세요. 시각은 09:00처럼, 끝은 시작보다 늦게, 새벽 2시까지예요." },
   num_saved: { ok: true, text: "저장했어요." },
@@ -29,8 +29,8 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
 
       <div className="section-title">입장 코드</div>
       <form action={setEntryCode} className="card stack">
-        <label className="field"><span>새 코드 (숫자 4~12자리)</span>
-          <input className="input num" name="code" inputMode="numeric" pattern="\d{4,12}" maxLength={12} required autoComplete="off" />
+        <label className="field"><span>새 코드 (숫자 4~6자리)</span>
+          <input className="input num" name="code" inputMode="numeric" pattern="\d{4,6}" maxLength={6} required autoComplete="off" />
         </label>
         <p className="meta" style={{ marginTop: 0 }}>바꾸면 모든 학생 기기가 새 코드를 한 번 다시 넣어야 해요. 등록한 호실·이름은 그대로예요.</p>
         <SubmitButton block kind="danger">코드 바꾸기</SubmitButton>

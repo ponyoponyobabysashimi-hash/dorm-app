@@ -31,3 +31,9 @@ export async function readUpload(id: string): Promise<Buffer | null> {
 }
 
 export const isUploadId = (id: string) => UUID.test(id);
+
+/** 지운 글의 사진 파일 정리. 없는 파일은 넘어간다 */
+export async function removeUploads(ids: string[]): Promise<void> {
+  const { unlink } = await import("node:fs/promises");
+  await Promise.all(ids.filter((id) => UUID.test(id)).map((id) => unlink(uploadPath(id)).catch(() => undefined)));
+}

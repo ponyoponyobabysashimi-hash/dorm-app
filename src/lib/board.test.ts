@@ -136,7 +136,7 @@ test("없는 글에 댓글·좋아요·신고는 거부", async () => {
   const a = await testStudent(c, "224", "김민준");
   expect(await addComment(c, { deviceId: a, parentType: "post", parentId: "nope", body: "x", anonymous: true })).toEqual({ ok: false, reason: "invalid" });
   await expect(toggleLike(c, a, "post", "nope")).rejects.toThrow();
-  await expect(report(c, a, "post", "nope")).rejects.toThrow();
+  expect(await report(c, a, "post", "nope")).toEqual({ hidden: false }); // 없는 글 신고는 아무 일도 안 함
 });
 
 test("사감이 되살린 글은 신고가 처음부터 다시 쌓임", async () => {

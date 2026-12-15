@@ -28,7 +28,7 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
       slots={chips}
       slotId={current?.id ?? ""}
       open={bookingOpen(now)}
-      taken={board.filter((b) => b.slotId === current?.id)}
+      taken={current ? board.filter((b) => b.startMin < slotMinutes(current)[1] && b.endMin > slotMinutes(current)[0]) : []}
       mine={mine.filter((m) => m.room === room && m.status !== "cancelled")}
       allSlots={list}
     />

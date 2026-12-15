@@ -58,8 +58,8 @@ export async function applyOuting(f: FormData) {
 
 export async function withdrawOuting(f: FormData) {
   const { c, deviceId } = await needStudent();
-  await cancelOuting(c, deviceId, str(f, "id"));
-  redirect("/out?m=cancelled");
+  const ok = await cancelOuting(c, deviceId, str(f, "id"));
+  redirect(ok ? "/out?m=cancelled" : "/out?m=cancel_failed");
 }
 
 /* ---------- 게시판 ---------- */
@@ -83,10 +83,10 @@ export async function writeComment(f: FormData) {
   revalidatePath(parentType === "notice" ? `/n/${parentId}` : `/board/${parentId}`);
 }
 
-export async function like(type: TargetType, id: string): Promise<{ liked: boolean; count: number }> {
+export async function like(type: TargetType, id: string): Promise<{ liked: boolean; count: number } | null> {
   const { c, deviceId } = await needStudent();
-  if (!["notice", "post", "comment"].includes(type)) throw new Error("bad type");
-  return toggleLike(c, deviceId, type, String(id));
+  if (!["notice", "post", "comment"].includes(type)) return null;
+  return toggleLike(c, deviceId, type, String(id)).catch(() => null); // 그사이 가려진 글이면 null
 }
 
 export async function reportItem(type: "post" | "comment", id: string): Promise<void> {

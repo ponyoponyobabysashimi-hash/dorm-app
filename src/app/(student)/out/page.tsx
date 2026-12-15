@@ -8,6 +8,7 @@ import { kstLocal } from "@/lib/time";
 const MSG: Record<string, { ok: boolean; text: string }> = {
   sent: { ok: true, text: "신청했어요. 사감선생님이 거절하지 않으면 그대로 접수돼요." },
   cancelled: { ok: true, text: "신청을 취소했어요." },
+  cancel_failed: { ok: false, text: "취소하지 못했어요. 이미 거절됐거나 지난 신청이에요." },
   invalid: { ok: false, text: "사유와 시간을 확인해 주세요. 돌아오는 시간은 나가는 시간보다 늦어야 해요." },
   no_identity: { ok: false, text: "호실과 이름을 먼저 정해 주세요." },
 };

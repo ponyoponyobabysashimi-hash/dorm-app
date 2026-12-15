@@ -37,7 +37,8 @@ export async function enterCode(
   if ((await locked(c, limitKey, MAX_FAILS, now)) || (ipKey && (await locked(c, ipKey, IP_MAX_FAILS, now)))) {
     return { ok: false, reason: "locked" };
   }
-  if (!safeEqual(code, await getSetting(c, "entry_code"))) {
+  const real = await getSetting(c, "entry_code");
+  if (!real || !safeEqual(code, real)) {
     await addFail(c, limitKey, now);
     if (ipKey) await addFail(c, ipKey, now);
     return { ok: false, reason: "wrong" };

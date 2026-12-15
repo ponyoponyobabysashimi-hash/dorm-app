@@ -10,15 +10,15 @@ async function addRes(c: Awaited<ReturnType<typeof testDb>>, id: string, day: st
   });
 }
 
-test("purge: 운영일 30일 넘은 예약, 180일 넘은 외출을 지우고 게시글은 둔다", async () => {
+test("purge: 운영일 30일 넘은 예약, 돌아온 지 180일 넘은 외출을 지우고 게시글은 둔다", async () => {
   const c = await testDb();
   const now = new Date("2026-12-15T03:00:00Z"); // 한국 12:00, 운영일 12-15
   await addRes(c, "old", "2026-11-14"); // 31일 전
   await addRes(c, "keep", "2026-11-16"); // 29일 전
-  for (const [id, at] of [["o-old", "2026-06-17T00:00:00Z"], ["o-keep", "2026-06-20T00:00:00Z"]]) {
+  for (const [id, back] of [["o-old", "2026-06-17T12:00"], ["o-keep", "2026-06-20T12:00"]]) { // 돌아온 날 기준 181일·178일 전
     await c.execute({
-      sql: "INSERT INTO outings (id, device_id, room_no, name, kind, reason, leave_at, return_at, created_at) VALUES (?, 'd', '224', '가', '외출', 'x', '2026-06-20T10:00', '2026-06-20T12:00', ?)",
-      args: [id, at],
+      sql: "INSERT INTO outings (id, device_id, room_no, name, kind, reason, leave_at, return_at, created_at) VALUES (?, 'd', '224', '가', '외출', 'x', '2026-06-17T10:00', ?, '2026-06-01T00:00:00Z')",
+      args: [id, back],
     });
   }
   const dev = await testStudent(c, "224", "가나");
