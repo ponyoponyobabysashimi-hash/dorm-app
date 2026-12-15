@@ -38,3 +38,21 @@ export async function setSetting<K extends SettingKey>(c: Client, key: K, value:
     args: [key, JSON.stringify(value)],
   });
 }
+
+const HM = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** 운영일 기준 분(06:50 이전 시각은 다음 날로 본다). reservations.slotMinutes와 같은 규칙 */
+const opMin = (hm: string) => {
+  const m = Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3));
+  return m < 410 ? m + 1440 : m;
+};
+
+/** 사감이 고친 시간대 목록 확인: 빈 줄은 버리고, 틀리거나 겹치는 같은 줄이 있으면 null. 시작 순 정렬.
+ *  id는 시각에서 만든다: 시각을 그대로 두면 id도 같아서 오늘 이미 받은 예약이 그 시간대에 그대로 붙어 있다. */
+export function cleanSlots(rows: { start: string; end: string }[]): Slot[] | null {
+  const kept = rows.filter((r) => r.start || r.end);
+  if (kept.some((r) => !HM.test(r.start) || !HM.test(r.end) || opMin(r.start) >= opMin(r.end) || opMin(r.end) > 1440 + 120)) return null;
+  return kept
+    .sort((a, b) => opMin(a.start) - opMin(b.start))
+    .map((r) => ({ id: `t${opMin(r.start)}-${opMin(r.end)}`, start: r.start, end: r.end }))
+    .filter((s, i, all) => all.findIndex((x) => x.id === s.id) === i);
+}

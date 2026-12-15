@@ -67,3 +67,7 @@ export async function changeEntryCode(c: Client, code: string): Promise<void> {
   await setSetting(c, "entry_code", code);
   await setSetting(c, "code_version", (await getSetting(c, "code_version")) + 1);
 }
+
+/** 사감 비밀번호: IP마다 10분에 10번까지 */
+export const adminLocked = (c: Client, ip: string, now: Date) => locked(c, `admin:${ip}`, 10, now);
+export const adminFailed = (c: Client, ip: string, now: Date) => addFail(c, `admin:${ip}`, now);
