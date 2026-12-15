@@ -17,6 +17,8 @@ export const SCHEMA: string[] = [
     created_at TEXT NOT NULL,
     last_seen_at TEXT
   )`,
+  // (호실, 이름) 쌍은 한 기기에만. 호실이 다른 동명이인은 괜찮다.
+  `CREATE UNIQUE INDEX IF NOT EXISTS devices_room_name ON devices(room, name) WHERE room IS NOT NULL`,
   `CREATE TABLE IF NOT EXISTS login_fails (key TEXT PRIMARY KEY, count INTEGER NOT NULL, first_at TEXT NOT NULL)`,
 ];
 
