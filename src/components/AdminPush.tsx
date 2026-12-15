@@ -11,7 +11,7 @@ export function AdminPush({ vapidKey }: { vapidKey: string }) {
   return (
     <div className="form-actions" style={{ paddingTop: 12, paddingBottom: 0 }}>
       <button
-        className="btn ghost block"
+        className="btn ghost small"
         onClick={async () => {
           const s = pushSupported() ? await subscribePush(vapidKey, true).catch(() => null) : null;
           if (!s) return setState("fail");
@@ -19,7 +19,7 @@ export function AdminPush({ vapidKey }: { vapidKey: string }) {
           setState("on");
         }}
       >
-        <Icon name="bell" size={20} />이 기기에서 알림 받기
+        <Icon name="bell" size={16} />이 기기에서 알림 받기
       </button>
       {state === "fail" && <p className="notice error">알림을 켜지 못했어요. 아이폰은 홈 화면에 추가한 뒤 다시 눌러 주세요.</p>}
     </div>

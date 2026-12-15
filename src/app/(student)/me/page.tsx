@@ -31,12 +31,10 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ m?:
           </div>
         ))}
       </div>
-      <form action={sendMessage} className="composer" style={{ flexDirection: "column", alignItems: "stretch" }}>
+      <form action={sendMessage} className="composer">
         <PhotoPicker />
-        <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
-          <textarea className="textarea" name="body" maxLength={2000} required placeholder="메시지 쓰기" aria-label="메시지" style={{ flex: 1 }} />
-          <SubmitButton>보내기</SubmitButton>
-        </div>
+        <textarea className="textarea" name="body" maxLength={2000} required placeholder="메시지 쓰기" aria-label="메시지" style={{ flex: 1 }} />
+        <SubmitButton>보내기</SubmitButton>
       </form>
     </main>
   );

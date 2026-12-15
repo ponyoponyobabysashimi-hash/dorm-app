@@ -1,4 +1,4 @@
-// 직접 그린 선 아이콘. 24 격자, 1.75 굵기.
+// 직접 그린 선 아이콘. 24 격자, 1.6 굵기.
 const P: Record<string, React.ReactNode> = {
   notice: <><path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1Z" /><path d="M16 9a4 4 0 0 1 0 6" /></>,
   seat: <><path d="M6 11V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5" /><path d="M4 11h16v4H4z" /><path d="M6 15v5M18 15v5" /></>,
@@ -21,7 +21,7 @@ const P: Record<string, React.ReactNode> = {
 export function Icon({ name, size = 22, filled = false }: { name: keyof typeof P | string; size?: number; filled?: boolean }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? "currentColor" : "none"} stroke="currentColor"
-      strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {P[name]}
     </svg>
   );

@@ -36,23 +36,19 @@ export default async function Home() {
       {(mine.length > 0 || liveOuts.length > 0) && (
         <>
           <div className="section-title">다가오는 내 신청</div>
-          <div className="list">
+          <div className="passes">
             {mine.map((r) => (
-              <Link key={r.id} href={`/rooms/${r.room}`}>
-                <div>
-                  <div>{ROOMS[r.room].label}{r.seat ? ` · ${seatName(r.room, r.seat)}` : ""}</div>
-                  <div className="sub">{slotText(r.room, r.slotId)}{r.rejectReason ? ` · ${r.rejectReason}` : ""}</div>
-                </div>
-                {r.status === "rejected" ? <span className="chip red">거절됨</span> : <span className="chip">예약됨</span>}
+              <Link key={r.id} href={`/rooms/${r.room}`} className={`pass${r.status === "rejected" ? " rejected" : ""}`}>
+                <span className="what">{ROOMS[r.room].label}{r.seat ? ` · ${seatName(r.room, r.seat)}` : ""}</span>
+                <span className="when">{slotText(r.room, r.slotId)}{r.rejectReason ? ` · ${r.rejectReason}` : ""}</span>
+                <span className="state">{r.status === "rejected" ? "거절됨" : "예약됨"}</span>
               </Link>
             ))}
             {liveOuts.map((o) => (
-              <Link key={o.id} href="/out">
-                <div>
-                  <div>{o.kind} · {o.reason}</div>
-                  <div className="sub">{localDateTime(o.leaveAt)} → {localDateTime(o.returnAt)}</div>
-                </div>
-                {o.status === "rejected" ? <span className="chip red">거절됨</span> : <span className="chip">접수됨</span>}
+              <Link key={o.id} href="/out" className={`pass${o.status === "rejected" ? " rejected" : ""}`}>
+                <span className="what">{o.kind} · {o.reason}</span>
+                <span className="when">{localDateTime(o.leaveAt)} → {localDateTime(o.returnAt)}</span>
+                <span className="state">{o.status === "rejected" ? "거절됨" : "접수됨"}</span>
               </Link>
             ))}
           </div>
@@ -65,7 +61,7 @@ export default async function Home() {
       ) : (
         notices.map((n) => (
           <Link key={n.id} href={`/n/${n.id}`} className="card" style={{ display: "block" }}>
-            <h2>{n.pinned && <span className="chip" style={{ marginRight: 6, verticalAlign: 2 }}><Icon name="pin" size={12} />고정</span>}{n.title}</h2>
+            <h2>{n.pinned && <span className="chip" style={{ marginRight: 8, verticalAlign: 2 }}><Icon name="pin" size={12} />고정</span>}{n.title}</h2>
             <p className="body" style={{ display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{n.body}</p>
             <div className="meta">
               <span>{ago(n.createdAt, now)}</span>
