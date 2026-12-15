@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "대전외고 기숙사 공지·예약·신청",
     start_url: "/",
     display: "standalone",
-    background_color: "#f5f2ec",
-    theme_color: "#f5f2ec",
+    background_color: "#f2f3f6",
+    theme_color: "#f2f3f6",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png" },

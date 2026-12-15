@@ -48,7 +48,7 @@ export default async function AdminBoard({ searchParams }: { searchParams: Promi
               </div>
               <p className="body" style={{ color: "var(--ink)" }}>{post.body}</p>
               <Photos ids={post.photos} />
-              <div className="meta">동의 {post.likeCount} · 댓글 {post.commentCount}</div>
+              <div className="meta"><span>동의 {post.likeCount}</span><span>댓글 {post.commentCount}</span></div>
               <Tools type="post" id={post.id} hidden={!!post.hidden} />
             </article>
             <form action={answer} className="card stack">
@@ -108,7 +108,7 @@ export default async function AdminBoard({ searchParams }: { searchParams: Promi
             <Link key={x.id} href={`/admin/board?p=${x.id}`}>
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.body}</div>
-                <div className="sub">{x.realName}{x.anonymous ? "(익명)" : ""} · 동의 {x.likeCount} · 댓글 {x.commentCount} · {ago(x.createdAt)}</div>
+                <div className="sub">{x.realName}{x.anonymous ? "(익명)" : ""}, 동의 {x.likeCount}, 댓글 {x.commentCount}, {ago(x.createdAt)}</div>
               </div>
               {x.hidden ? <span className="chip red">가려짐</span> : x.answered ? <span className="chip">답함</span> : null}
             </Link>

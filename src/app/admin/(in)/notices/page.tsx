@@ -44,7 +44,7 @@ export default async function AdminNotices({ searchParams }: { searchParams: Pro
             <div key={n.id} className="wrap">
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div>{n.pinned && <span className="chip" style={{ marginRight: 6 }}>고정</span>}{n.title}</div>
-                <div className="sub">{ago(n.createdAt)} · 좋아요 {n.likeCount} · 댓글 {n.commentCount}</div>
+                <div className="sub">{ago(n.createdAt)}, 좋아요 {n.likeCount}, 댓글 {n.commentCount}</div>
               </div>
               <Link className="btn small ghost" href={`/admin/notices?e=${n.id}`}>고치기</Link>
               <details className="reject">

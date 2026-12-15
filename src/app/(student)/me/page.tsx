@@ -27,7 +27,7 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ m?:
           <div key={x.id} className={`bubble ${x.fromAdmin ? "them" : "me"}`}>
             {x.body}
             <Photos ids={x.photos} />
-            <span className="t">{x.fromAdmin ? "사감선생님 · " : ""}{ago(x.createdAt)}</span>
+            <span className="t">{x.fromAdmin ? "사감선생님 " : ""}{ago(x.createdAt)}</span>
           </div>
         ))}
       </div>

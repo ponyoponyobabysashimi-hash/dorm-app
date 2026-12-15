@@ -59,8 +59,8 @@ export default async function OutPage({ searchParams }: { searchParams: Promise<
           {list.map((o) => (
             <div key={o.id}>
               <div style={{ minWidth: 0 }}>
-                <div><b>{o.kind}</b> · {o.reason}</div>
-                <div className="sub">{localDateTime(o.leaveAt)} → {localDateTime(o.returnAt)}</div>
+                <div><b>{o.kind}</b> {o.reason}</div>
+                <div className="sub">{localDateTime(o.leaveAt)} ~ {localDateTime(o.returnAt)}</div>
                 {o.status === "rejected" && <div className="reason">거절 이유: {o.rejectReason}</div>}
               </div>
               {o.status === "rejected" ? (

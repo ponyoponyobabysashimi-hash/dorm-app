@@ -55,8 +55,8 @@ export default async function AdminHome() {
           {outs.map((o) => (
             <div key={o.id} className="wrap">
               <div style={{ minWidth: 0, flex: 1 }}>
-                <div><b>{o.roomNo}호 {o.name}</b> · {o.kind} · {o.reason}</div>
-                <div className="sub">{localDateTime(o.leaveAt)} → {localDateTime(o.returnAt)} · 이번 주 {o.weekCount}번째</div>
+                <div><b>{o.roomNo}호 {o.name}</b> {o.kind}, {o.reason}</div>
+                <div className="sub">{localDateTime(o.leaveAt)} ~ {localDateTime(o.returnAt)}, 이번 주 {o.weekCount}번째</div>
                 {o.status === "rejected" && <div className="reason">거절함: {o.rejectReason}</div>}
               </div>
               {o.status === "rejected" ? <span className="chip red">거절됨</span> : <RejectForm action={rejectOut} id={o.id} />}
@@ -77,7 +77,7 @@ export default async function AdminHome() {
               {boards[i].map((b) => (
                 <div key={b.id} className="wrap">
                   <div style={{ flex: 1 }}>
-                    <div><b>{b.roomNo}호 {b.name}</b>{b.seat ? ` · ${seatName(r, b.seat)}` : ""}</div>
+                    <div><b>{b.roomNo}호 {b.name}</b>{b.seat ? ` ${seatName(r, b.seat)}` : ""}</div>
                     <div className="sub">{slotText(r, b.slotId)}</div>
                   </div>
                   <RejectForm action={rejectRes} id={b.id} />

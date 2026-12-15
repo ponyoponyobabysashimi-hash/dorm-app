@@ -148,7 +148,7 @@ export function RoomView(p: Props) {
             {p.mine.map((m) => (
               <div key={m.id}>
                 <div>
-                  <div>{slotText(m.slotId)}{m.seat ? ` · ${seatLabel(m.seat)}` : ""}</div>
+                  <div>{m.seat ? `${seatLabel(m.seat)} ` : ""}{slotText(m.slotId)}</div>
                   {m.status === "rejected" && <div className="reason">거절 이유: {m.rejectReason}</div>}
                 </div>
                 {m.status === "rejected" ? (

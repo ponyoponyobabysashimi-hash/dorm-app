@@ -15,8 +15,9 @@ export default async function EnterPage({ searchParams }: { searchParams: Promis
   const { m } = await searchParams;
   return (
     <main className="gate">
-      <h1>기숙사</h1>
-      <p className="lead">사감실 앞에 붙은 입장 코드를 넣어 주세요. 이 휴대폰에서는 한 번만 넣으면 돼요.</p>
+      <span className="brand">기숙사</span>
+      <h1>입장 코드를 넣어 주세요</h1>
+      <p className="lead">사감실 앞에 붙어 있어요. 이 휴대폰에서는 한 번만 넣으면 돼요.</p>
       <form action={enter}>
         <label className="field">
           <span>입장 코드</span>
@@ -27,7 +28,7 @@ export default async function EnterPage({ searchParams }: { searchParams: Promis
       </form>
       <p className="foot">
         학교 공식 앱이 아니에요. 기숙사 학생이 만든 장부 대신 쓰는 앱이에요.
-        <br /><a href="/admin" style={{ color: "var(--accent)" }}>사감선생님 관리 화면 →</a>
+        <br /><a href="/admin">사감선생님 관리 화면</a>
       </p>
     </main>
   );

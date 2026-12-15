@@ -47,7 +47,7 @@ export default async function AdminComplaints({ searchParams }: { searchParams: 
             <Link key={t.deviceId} href={`/admin/complaints?d=${encodeURIComponent(t.deviceId)}`}>
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div><b>{t.roomNo}호 {t.name}</b></div>
-                <div className="sub" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.lastBody} · {ago(t.lastAt)}</div>
+                <div className="sub" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ago(t.lastAt)} {t.lastBody}</div>
               </div>
               {t.unread > 0 && <span className="chip red">새 {t.unread}</span>}
             </Link>

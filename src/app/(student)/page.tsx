@@ -39,15 +39,17 @@ export default async function Home() {
           <div className="passes">
             {mine.map((r) => (
               <Link key={r.id} href={`/rooms/${r.room}`} className={`pass${r.status === "rejected" ? " rejected" : ""}`}>
-                <span className="what">{ROOMS[r.room].label}{r.seat ? ` · ${seatName(r.room, r.seat)}` : ""}</span>
-                <span className="when">{slotText(r.room, r.slotId)}{r.rejectReason ? ` · ${r.rejectReason}` : ""}</span>
+                <span className="tile"><Icon name="seat" size={20} /></span>
+                <span className="what">{ROOMS[r.room].label}{r.seat ? ` ${seatName(r.room, r.seat)}` : ""}</span>
+                <span className="when">{r.rejectReason ? `거절 이유: ${r.rejectReason}` : `오늘 ${slotText(r.room, r.slotId)}`}</span>
                 <span className="state">{r.status === "rejected" ? "거절됨" : "예약됨"}</span>
               </Link>
             ))}
             {liveOuts.map((o) => (
               <Link key={o.id} href="/out" className={`pass${o.status === "rejected" ? " rejected" : ""}`}>
-                <span className="what">{o.kind} · {o.reason}</span>
-                <span className="when">{localDateTime(o.leaveAt)} → {localDateTime(o.returnAt)}</span>
+                <span className="tile"><Icon name="door" size={20} /></span>
+                <span className="what">{o.kind} {o.reason}</span>
+                <span className="when">{localDateTime(o.leaveAt)} ~ {localDateTime(o.returnAt)}</span>
                 <span className="state">{o.status === "rejected" ? "거절됨" : "접수됨"}</span>
               </Link>
             ))}
