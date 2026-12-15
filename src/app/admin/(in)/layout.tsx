@@ -6,7 +6,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const c = await needAdmin();
   const unread = (await adminThreads(c)).reduce((n, t) => n + t.unread, 0);
   return (
-    <div className="app">
+    <div className="app admin">
       {children}
       <AdminTabs unread={unread} />
     </div>

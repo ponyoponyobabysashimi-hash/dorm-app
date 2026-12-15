@@ -25,7 +25,10 @@ export default async function EnterPage({ searchParams }: { searchParams: Promis
         {m && MSG[m] && <p className="notice error" role="alert" style={{ margin: "12px 0 0" }}>{MSG[m]}</p>}
         <button className="btn block" style={{ marginTop: 20 }}>들어가기</button>
       </form>
-      <p className="foot sub" style={{ fontSize: 13, color: "var(--ink-3)" }}>학교 공식 앱이 아니에요. 기숙사 학생이 만든 장부 대신 쓰는 앱이에요.</p>
+      <p className="foot">
+        학교 공식 앱이 아니에요. 기숙사 학생이 만든 장부 대신 쓰는 앱이에요.
+        <br /><a href="/admin" style={{ color: "var(--accent)" }}>사감선생님 관리 화면 →</a>
+      </p>
     </main>
   );
 }

@@ -45,6 +45,8 @@ export default async function AdminHome() {
       </div>
       <AdminPush vapidKey={process.env.VAPID_PUBLIC_KEY || ""} />
 
+      <div className="cols">
+      <section>
       <div className="section-title" id="outings">외출·외박 (오늘부터 7일)</div>
       {outs.length === 0 ? (
         <p className="empty">신청이 없어요.</p>
@@ -63,6 +65,8 @@ export default async function AdminHome() {
         </div>
       )}
 
+      </section>
+      <section>
       {rooms.map((r, i) => (
         <section key={r}>
           <div className="section-title">{ROOMS[r].label} 오늘 예약 {boards[i].length}건</div>
@@ -83,6 +87,8 @@ export default async function AdminHome() {
           )}
         </section>
       ))}
+      </section>
+      </div>
       <div style={{ height: 16 }} />
     </main>
   );
