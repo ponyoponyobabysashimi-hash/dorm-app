@@ -1,8 +1,10 @@
+import fs from "node:fs";
 import { createClient, type Client } from "@libsql/client";
 
 const g = globalThis as unknown as { __db?: Client; __dbReady?: Promise<void> };
 
 export function db(): Client {
+  if (!g.__db && !process.env.DATABASE_URL) fs.mkdirSync("data", { recursive: true });
   if (!g.__db) g.__db = createClient({ url: process.env.DATABASE_URL || "file:data/dorm.db" });
   return g.__db;
 }

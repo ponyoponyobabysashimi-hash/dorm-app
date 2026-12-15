@@ -14,7 +14,7 @@ const info: Seat[] = [
   ...[1, 2, 3, 4].map((n, i) => ({ id: `ST${n}`, label: `S${n}`, x: 3, y: 15 + i * 15, w: 5, h: 10, group: "스탠딩" })),
   ...[5, 6, 7, 8].map((n, i) => ({ id: `ST${n}`, label: `S${n}`, x: 92, y: 15 + i * 15, w: 5, h: 10, group: "스탠딩" })),
   ...([[5, 11], [6, 21], [7, 39], [8, 53], [9, 68], [10, 81]] as const).map(([n, x]) => ({ id: `NB${n}`, label: `N${n}`, x, y: 4, w: 7, h: 8, group: "노트북" })),
-  ...([[1, 13, 90], [2, 26, 90], [3, 64, 92], [4, 78, 92]] as const).map(([n, x, y]) => ({ id: `NB${n}`, label: `N${n}`, x, y, w: 7, h: 8, group: "노트북" })),
+  ...([[1, 13, 89], [2, 26, 89], [3, 64, 89], [4, 78, 89]] as const).map(([n, x, y]) => ({ id: `NB${n}`, label: `N${n}`, x, y, w: 7, h: 8, group: "노트북" })),
   ...hexTable(22, 48, [3, 2, 4, 1, 5, 6], "PC"),
   ...hexTable(47, 48, [9, 8, 10, 7, 11, 12], "PC"),
   ...hexTable(72, 50, [15, 14, 16, 13, 17, 18], "PC"),
@@ -34,3 +34,10 @@ export const ROOMS: Record<RoomId, { label: string; seats: Seat[] | null; rules:
 };
 
 export const isRoomId = (v: string): v is RoomId => v in ROOMS;
+
+/** 사람이 읽는 자리 이름: "PC 3번", "노트북 5번", "12번" */
+export function seatName(room: RoomId, seat: string | null): string {
+  const s = ROOMS[room].seats?.find((x) => x.id === seat);
+  if (!s) return "";
+  return s.group ? `${s.group} ${s.id.replace(/\D/g, "")}번` : `${s.label}번`;
+}

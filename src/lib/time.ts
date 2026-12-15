@@ -35,3 +35,9 @@ export function weekStart(now: Date): string {
   const dow = new Date(`${ymd}T00:00:00Z`).getUTCDay(); // 0=일
   return addDays(ymd, -((dow + 6) % 7));
 }
+
+/** 한국 시간 "YYYY-MM-DDTHH:mm" (datetime-local 값과 같은 꼴) */
+export function kstLocal(d: Date): string {
+  const { ymd, minutes } = kstParts(d);
+  return `${ymd}T${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}

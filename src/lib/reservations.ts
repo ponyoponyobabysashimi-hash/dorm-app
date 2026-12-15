@@ -17,7 +17,7 @@ export function slotMinutes(s: Pick<Slot, "start" | "end">): [number, number] {
 }
 
 /** 지금 시각을 운영일 기준 분으로 */
-const nowMinutes = (now: Date) => {
+export const nowMinutes = (now: Date) => {
   const m = kstParts(now).minutes;
   return m < OPEN_MIN ? m + 1440 : m;
 };
