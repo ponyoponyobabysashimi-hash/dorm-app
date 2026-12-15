@@ -31,7 +31,7 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
         <div className="feed">{posts.map((p) => <PostCard key={p.id} p={p} />)}</div>
       )}
       <div style={{ height: 88 }} />
-      <Link href="/board/new" className="fab" aria-label="청원 쓰기"><Icon name="plus" size={26} /></Link>
+      <Link href="/board/new" className="fab"><Icon name="plus" size={20} />청원 쓰기</Link>
     </main>
   );
 }
