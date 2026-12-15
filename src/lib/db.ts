@@ -7,8 +7,18 @@ export function db(): Client {
   return g.__db;
 }
 
-// 표는 뒤의 작업들이 여기에 추가한다.
-export const SCHEMA: string[] = [];
+export const SCHEMA: string[] = [
+  `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS devices (
+    id TEXT PRIMARY KEY,
+    code_version INTEGER NOT NULL,
+    room TEXT,
+    name TEXT,
+    created_at TEXT NOT NULL,
+    last_seen_at TEXT
+  )`,
+  `CREATE TABLE IF NOT EXISTS login_fails (key TEXT PRIMARY KEY, count INTEGER NOT NULL, first_at TEXT NOT NULL)`,
+];
 
 export async function applySchema(c: Client): Promise<void> {
   if (SCHEMA.length) await c.batch(SCHEMA, "write");
