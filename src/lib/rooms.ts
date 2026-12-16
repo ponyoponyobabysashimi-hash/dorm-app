@@ -1,8 +1,9 @@
-// 좌표는 0~100 비율. docs/참고사진/의 안내판 배치도를 따라 찍었다.
+// 자리 배치도. 좌표는 방 크기를 100으로 본 비율(x·y는 왼쪽 위 모서리, w·h는 크기). docs/참고사진/의 안내판 배치도를 따라 찍었다.
+import { ROOM_TEXT } from "@/config";
+
 export type RoomId = "info" | "seminar" | "gym";
 export type Seat = { id: string; label: string; x: number; y: number; w: number; h: number; group?: string };
 
-const STUDY_RULES = ["학습용으로만 사용", "음식물 반입 금지", "어기면 경고·벌점 또는 즉시 퇴실", "이용은 새벽 2시까지"];
 
 // 육각 탁자 한 개의 여섯 자리: 위, 왼쪽 위, 오른쪽 위, 왼쪽 아래, 오른쪽 아래, 아래
 function hexTable(cx: number, cy: number, ids: [number, number, number, number, number, number], group: string): Seat[] {
@@ -28,9 +29,9 @@ const seminar: Seat[] = [
 ];
 
 export const ROOMS: Record<RoomId, { label: string; seats: Seat[] | null; rules: string[] }> = {
-  info: { label: "정보검색실", seats: info, rules: STUDY_RULES },
-  seminar: { label: "세미나실", seats: seminar, rules: STUDY_RULES },
-  gym: { label: "체력단련실", seats: null, rules: [] },
+  info: { ...ROOM_TEXT.info, seats: info },
+  seminar: { ...ROOM_TEXT.seminar, seats: seminar },
+  gym: { ...ROOM_TEXT.gym, seats: null }, // 체력단련실은 자리 없이 이름만 적어 냄
 };
 
 export const isRoomId = (v: string): v is RoomId => v in ROOMS;

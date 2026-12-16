@@ -11,12 +11,13 @@ import { needAdmin } from "@/lib/guard";
 import { findDevicesByName } from "@/lib/identity";
 import { ROOMS, type RoomId } from "@/lib/rooms";
 import { getSetting } from "@/lib/settings";
+import { HOURS } from "@/config";
 
 const MSG: Record<string, { ok: boolean; text: string }> = {
   code_saved: { ok: true, text: "입장 코드를 바꿨어요. 모든 학생이 새 코드를 한 번 넣어야 해요(등록한 이름은 그대로)." },
   code_invalid: { ok: false, text: "입장 코드는 숫자 4~6자리로 정해 주세요." },
   slots_saved: { ok: true, text: "시간대를 저장했어요." },
-  slots_invalid: { ok: false, text: "시간대를 확인해 주세요. 시각은 09:00처럼, 끝은 시작보다 늦게, 새벽 2시까지예요." },
+  slots_invalid: { ok: false, text: `시간대를 확인해 주세요. 시각은 09:00처럼, 끝은 시작보다 늦게, 새벽 ${HOURS.close}까지예요.` },
   num_saved: { ok: true, text: "저장했어요." },
   num_invalid: { ok: false, text: "숫자를 확인해 주세요." },
   unbound: { ok: true, text: "이름 묶음을 풀었어요. 그 학생은 다음에 열 때 호실·이름을 다시 정해요." },
@@ -48,7 +49,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
                         <Time label="끝" name="end" value={s.end} />
                       </div>
                     ))}
-                    <Text type="supporting" color="secondary">빈 칸에 쓰면 추가, 두 칸을 다 지우면 삭제돼요. 06:50보다 이른 시각(예: 00:00~02:00)은 밤늦은 시간대로 봐요.</Text>
+                    <Text type="supporting" color="secondary">빈 칸에 쓰면 추가, 두 칸을 다 지우면 삭제돼요. {HOURS.open}보다 이른 시각(예: 00:00~{HOURS.close})은 밤늦은 시간대로 봐요.</Text>
                     <Submit label={`${ROOMS[r].label} 저장`} full />
                   </VStack>
                 </form>

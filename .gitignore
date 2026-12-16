@@ -8,3 +8,7 @@ data/
 .superpowers/
 next-env.d.ts
 *.tsbuildinfo
+# 각자 컴퓨터에만 두는 메모·AI 작업 기록 (저장소에 안 올림)
+*.local.md
+docs/superpowers/
+.mindmap/

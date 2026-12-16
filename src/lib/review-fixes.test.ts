@@ -1,4 +1,4 @@
-// Codex 독립 검수(2026-12-15)에서 나온 문제를 재현하는 시험
+// 코드 검수에서 나온 문제를 재현하는 시험
 import { expect, test } from "vitest";
 import { enterCode } from "./access";
 import {

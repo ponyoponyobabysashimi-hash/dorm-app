@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { AppShell } from "@astryxdesign/core/AppShell";
 import { Badge } from "@astryxdesign/core/Badge";
 import { SideNav, SideNavHeading, SideNavItem } from "@astryxdesign/core/SideNav";
+import { APP } from "@/config";
 import { Armchair, DoorOpen, House, Mail, Megaphone, MessagesSquare, Settings } from "lucide-react";
 
 type Tab = { href: string; label: string; icon: React.ElementType; match: (p: string) => boolean; count?: number };
@@ -57,10 +58,10 @@ function Shell({ tabs, heading, sub, children }: { tabs: Tab[]; heading: string;
 }
 
 export function StudentShell({ children }: { children: React.ReactNode }) {
-  return <Shell tabs={STUDENT} heading="기숙사" sub="대전외고" >{children}</Shell>;
+  return <Shell tabs={STUDENT} heading={APP.name} sub={APP.school}>{children}</Shell>;
 }
 
 export function AdminShell({ unread, children }: { unread: number; children: React.ReactNode }) {
   const tabs = ADMIN.map((t) => (t.href === "/admin/complaints" ? { ...t, count: unread } : t));
-  return <Shell tabs={tabs} heading="기숙사 관리" sub="사감선생님">{children}</Shell>;
+  return <Shell tabs={tabs} heading={`${APP.name} 관리`} sub="사감선생님">{children}</Shell>;
 }

@@ -6,6 +6,7 @@ import { login } from "@/app/admin/actions";
 import { Note } from "@/components/Page";
 import { Field, Submit } from "@/components/ui";
 import { isAdmin } from "@/lib/session";
+import { APP } from "@/config";
 
 const MSG: Record<string, string> = {
   wrong: "비밀번호가 맞지 않아요.",
@@ -17,7 +18,7 @@ export default async function AdminLogin({ searchParams }: { searchParams: Promi
   const { m } = await searchParams;
   return (
     <main className="gate">
-      <span className="brand">기숙사 관리</span>
+      <span className="brand">{APP.name} 관리</span>
       <VStack gap={2}>
         <Heading level={1} type="display-2">사감선생님</Heading>
         <Text color="secondary" size="lg">관리 비밀번호를 넣어 주세요.</Text>

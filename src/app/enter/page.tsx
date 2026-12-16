@@ -8,6 +8,7 @@ import { deviceValid } from "@/lib/access";
 import { ready } from "@/lib/db";
 import { currentDevice } from "@/lib/session";
 import { enter } from "./actions";
+import { APP } from "@/config";
 
 const MSG: Record<string, string> = {
   wrong: "코드가 맞지 않아요. 사감실 앞에 붙은 코드를 다시 확인해 주세요.",
@@ -20,7 +21,7 @@ export default async function EnterPage({ searchParams }: { searchParams: Promis
   const { m } = await searchParams;
   return (
     <main className="gate">
-      <span className="brand">기숙사</span>
+      <span className="brand">{APP.name}</span>
       <VStack gap={2}>
         <Heading level={1} type="display-2">입장 코드를 넣어 주세요</Heading>
         <Text color="secondary" size="lg">사감실 앞에 붙어 있어요. 이 휴대폰에서는 한 번만 넣으면 돼요.</Text>
@@ -33,7 +34,7 @@ export default async function EnterPage({ searchParams }: { searchParams: Promis
         </VStack>
       </form>
       <p className="foot">
-        학교 공식 앱이 아니에요. 기숙사 학생이 만든 장부 대신 쓰는 앱이에요.
+        {APP.footer}
         <br /><a href="/admin">사감선생님 관리 화면</a>
       </p>
     </main>

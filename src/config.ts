@@ -1,0 +1,34 @@
+// 우리 기숙사에 맞게 바꾸는 곳. 학교·앱 이름, 특별실 이름과 규칙, 처음 시간대, 예약 시간을 여기서 정한다.
+// 시간대·체력단련실 정원·신고 기준은 처음 값일 뿐이고, 운영 중에는 사감 화면 '설정'에서 바꾼다.
+// 자리 배치도(좌석 위치)는 src/lib/rooms.ts, 색은 src/app/globals.css 맨 위, 아이콘은 public/ 에 있다.
+
+export const APP = {
+  name: "기숙사", // 홈 화면 아이콘 아래 이름, 탭 제목
+  school: "대전외고", // 왼쪽 메뉴 제목 아래 작은 글씨
+  description: "기숙사 공지·특별실 예약·외출외박 신청",
+  footer: "학교 공식 앱이 아니에요. 기숙사 학생이 만든 장부 대신 쓰는 앱이에요.", // 입장 화면 맨 아래
+  themeColor: "#f2f3f6", // 휴대폰 상단 막대 색 (globals.css 바탕색과 맞춘다)
+};
+
+/** 예약이 열리는 시각과 하루 이용이 끝나는 시각(다음 날 새벽). HH:MM, 한국 시간 */
+export const HOURS = { open: "06:50", close: "02:00" };
+
+const STUDY_RULES = ["학습용으로만 사용", "음식물 반입 금지", "어기면 경고·벌점 또는 즉시 퇴실", "이용은 새벽 2시까지"];
+
+/** 특별실 이름과 화면 아래 규칙. 방을 더하거나 빼려면 src/lib/rooms.ts 의 RoomId·좌석도 함께 고친다 */
+export const ROOM_TEXT = {
+  info: { label: "정보검색실", rules: STUDY_RULES },
+  seminar: { label: "세미나실", rules: STUDY_RULES },
+  gym: { label: "체력단련실", rules: [] as string[] },
+};
+
+/** 처음 시간대(세 방 모두 같음). 새벽 시각(open보다 이른 시각)은 그날 밤에서 이어지는 시간으로 본다 */
+export const DEFAULT_SLOTS = [
+  { id: "s1", start: "21:00", end: "22:00" },
+  { id: "s2", start: "22:00", end: "23:30" },
+  { id: "s3", start: "00:00", end: "01:00" },
+  { id: "s4", start: "01:00", end: "02:00" },
+];
+
+export const DEFAULT_GYM_CAPACITY = 8; // 체력단련실 한 시간대 최대 인원 (0 = 제한 없음)
+export const DEFAULT_REPORT_THRESHOLD = 5; // 신고가 이만큼 쌓이면 글을 자동으로 가림

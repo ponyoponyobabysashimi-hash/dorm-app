@@ -8,7 +8,7 @@ export type Sender = (sub: PushSub, json: string) => Promise<void>;
 const keysReady = () => !!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY);
 
 const webPushSender: Sender = async (sub, json) => {
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT || "https://dorm.gomaru.cloud", process.env.VAPID_PUBLIC_KEY!, process.env.VAPID_PRIVATE_KEY!);
+  webpush.setVapidDetails(process.env.VAPID_SUBJECT || process.env.APP_URL || "mailto:admin@example.com", process.env.VAPID_PUBLIC_KEY!, process.env.VAPID_PRIVATE_KEY!);
   await webpush.sendNotification(sub, json, { TTL: 24 * 3600 });
 };
 

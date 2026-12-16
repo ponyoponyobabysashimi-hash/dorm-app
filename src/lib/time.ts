@@ -9,8 +9,11 @@ export function kstParts(d: Date): { ymd: string; minutes: number } {
   return { ymd: `${p.year}-${p.month}-${p.day}`, minutes: Number(p.hour) * 60 + Number(p.minute) };
 }
 
-export const OPEN_MIN = 6 * 60 + 50; // 06:50 예약 열림
-export const CLOSE_MIN = 2 * 60; // 다음 날 02:00 이용 끝
+import { HOURS } from "@/config";
+
+const hm = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3));
+export const OPEN_MIN = hm(HOURS.open); // 예약 열림
+export const CLOSE_MIN = hm(HOURS.close); // 다음 날 이용 끝
 
 export function addDays(ymd: string, n: number): string {
   const d = new Date(`${ymd}T00:00:00Z`);
@@ -18,7 +21,7 @@ export function addDays(ymd: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** 운영일: 06:50 ~ 다음 날 02:00. 06:50 전은 전날 운영일 */
+/** 운영일: 여는 시각 ~ 다음 날 끝나는 시각. 여는 시각 전은 전날 운영일 */
 export function opDay(now: Date): string {
   const { ymd, minutes } = kstParts(now);
   return minutes < OPEN_MIN ? addDays(ymd, -1) : ymd;

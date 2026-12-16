@@ -14,19 +14,15 @@ import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Section } from "@/components/Page";
 import { LinkTabs } from "@/components/ui";
+import { HOURS } from "@/config";
 import { cancelSeat, reserveSeat } from "@/app/(student)/actions";
 import type { BoardItem, MyReservation } from "@/lib/reservations";
-import { seatName, type RoomId, type Seat } from "@/lib/rooms";
+import { ROOMS, seatName, type RoomId, type Seat } from "@/lib/rooms";
 import type { Slot } from "@/lib/settings";
 
-const ROOM_TABS: { id: RoomId; label: string }[] = [
-  { id: "info", label: "정보검색실" },
-  { id: "seminar", label: "세미나실" },
-  { id: "gym", label: "체력단련실" },
-];
 
 const WHY: Record<string, string> = {
-  closed: "지금은 예약할 수 없는 시간이에요. 06:50부터 그날 예약이 열려요.",
+  closed: `지금은 예약할 수 없는 시간이에요. ${HOURS.open}부터 그날 예약이 열려요.`,
   no_identity: "호실과 이름을 먼저 정해 주세요.",
   bad_seat: "없는 자리예요. 새로고침해 주세요.",
   bad_slot: "시간대가 바뀌었어요. 새로고침해 주세요.",
@@ -84,7 +80,7 @@ export function RoomView(p: Props) {
   return (
     <main className="page">
       <header className="page-head"><Heading level={1} type="display-3">특별실 예약</Heading></header>
-      <LinkTabs label="특별실" value={p.room} tabs={ROOM_TABS.map((t) => ({ value: t.id, label: t.label, href: `/rooms/${t.id}` }))} />
+      <LinkTabs label="특별실" value={p.room} tabs={(Object.keys(ROOMS) as RoomId[]).map((id) => ({ value: id, label: ROOMS[id].label, href: `/rooms/${id}` }))} />
 
       {p.slots.length === 0 ? (
         <Card><EmptyState isCompact title="아직 정해진 시간대가 없어요" /></Card>
@@ -101,7 +97,7 @@ export function RoomView(p: Props) {
       )}
 
       {msg && <Banner status={msg.ok ? "success" : "error"} title={msg.text} />}
-      {!p.open && <Banner status="info" title="지금은 예약 시간이 아니에요." description="매일 06:50에 그날 예약이 열려요." />}
+      {!p.open && <Banner status="info" title="지금은 예약 시간이 아니에요." description={`매일 ${HOURS.open}에 그날 예약이 열려요.`} />}
 
       {slot && p.seats && (
         <Card>
