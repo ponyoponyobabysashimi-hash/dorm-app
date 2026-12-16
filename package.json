@@ -9,7 +9,10 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@astryxdesign/core": "^0.7.26",
+    "@astryxdesign/theme-neutral": "^0.7.26",
     "@libsql/client": "^0.18.0",
+    "@stylexjs/stylex": "^0.19.2",
     "next": "16.4.6",
     "pretendard": "^1.3.9",
     "react": "19.3.0",

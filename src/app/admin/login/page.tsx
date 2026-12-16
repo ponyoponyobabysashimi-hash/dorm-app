@@ -1,6 +1,10 @@
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import { redirect } from "next/navigation";
 import { login } from "@/app/admin/actions";
-import { SubmitButton } from "@/components/SubmitButton";
+import { Note } from "@/components/Page";
+import { Field, Submit } from "@/components/ui";
 import { isAdmin } from "@/lib/session";
 
 const MSG: Record<string, string> = {
@@ -13,12 +17,17 @@ export default async function AdminLogin({ searchParams }: { searchParams: Promi
   const { m } = await searchParams;
   return (
     <main className="gate">
-      <h1>사감선생님</h1>
-      <p className="lead">관리 비밀번호를 넣어 주세요.</p>
+      <span className="brand">기숙사 관리</span>
+      <VStack gap={2}>
+        <Heading level={1} type="display-2">사감선생님</Heading>
+        <Text color="secondary" size="lg">관리 비밀번호를 넣어 주세요.</Text>
+      </VStack>
       <form action={login}>
-        <input className="input" type="password" name="password" autoComplete="current-password" required autoFocus aria-label="비밀번호" />
-        {m && MSG[m] && <p className="notice error" role="alert" style={{ margin: "12px 0 0" }}>{MSG[m]}</p>}
-        <div style={{ marginTop: 20 }}><SubmitButton block>들어가기</SubmitButton></div>
+        <VStack gap={4}>
+          <Field label="비밀번호" name="password" type="password" autoComplete="current-password" required autoFocus />
+          <Note msg={m && MSG[m] ? { ok: false, text: MSG[m] } : undefined} />
+          <Submit label="들어가기" size="lg" full />
+        </VStack>
       </form>
     </main>
   );

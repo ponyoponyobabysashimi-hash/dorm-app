@@ -2,7 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Icon } from "@/components/Icon";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
+import { Bell, Share } from "lucide-react";
+import { Field } from "@/components/ui";
 import { isIOS, isStandalone, pushSupported, subscribePush } from "@/lib/client/push";
 import { bind, saveSubscription } from "./actions";
 
@@ -19,6 +26,7 @@ export function SetupFlow({ vapidKey }: { vapidKey: string }) {
   const [ios, setIos] = useState(false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [agree, setAgree] = useState(false);
 
   useEffect(() => {
     const i = isIOS();
@@ -50,6 +58,12 @@ export function SetupFlow({ vapidKey }: { vapidKey: string }) {
 
   if (!step) return <main className="gate" />;
   const idx = { install: 0, push: 1, name: 2 }[step];
+  const title = (t: string, lead: string) => (
+    <VStack gap={2}>
+      <Heading level={1} type="display-2">{t}</Heading>
+      <Text color="secondary" size="lg">{lead}</Text>
+    </VStack>
+  );
 
   return (
     <main className="gate">
@@ -57,46 +71,47 @@ export function SetupFlow({ vapidKey }: { vapidKey: string }) {
 
       {step === "install" && (
         <>
-          <h1>먼저 홈 화면에 추가해 주세요</h1>
-          <p className="lead">아이폰은 홈 화면에 추가한 앱에서만 알림이 와요. 추가한 뒤 홈 화면의 &lsquo;기숙사&rsquo;로 다시 열어 주세요.</p>
+          {title("먼저 홈 화면에 추가해 주세요", "아이폰은 홈 화면에 추가한 앱에서만 알림이 와요. 추가한 뒤 홈 화면의 ‘기숙사’로 다시 열어 주세요.")}
           <ol className="how">
-            <li><span>사파리 아래쪽 <b>공유</b> 버튼 <Icon name="share" size={18} /> 누르기</span></li>
+            <li>사파리 아래쪽 <b>공유</b> 버튼 <Share size={16} aria-hidden style={{ verticalAlign: -2 }} /> 누르기</li>
             <li>목록에서 <b>홈 화면에 추가</b> 누르기</li>
             <li>홈 화면의 <b>기숙사</b> 아이콘으로 열기</li>
           </ol>
           <div className="foot">
-            <button className="link-btn" onClick={() => setStep("push")}>설치하지 않고 계속하기 (알림을 받을 수 없어요)</button>
+            <Button variant="ghost" width="100%" label="설치하지 않고 계속하기 (알림을 받을 수 없어요)" onClick={() => setStep("push")} />
           </div>
         </>
       )}
 
       {step === "push" && (
         <>
-          <h1>알림을 켜 둘까요?</h1>
-          <p className="lead">새 공지, 신청이 거절됐을 때, 민원에 답이 왔을 때 알려 드려요.</p>
-          <div className="foot stack">
-            {pushSupported() && vapidKey ? (
-              <button className="btn block" onClick={allowPush} disabled={busy}><Icon name="bell" size={20} />알림 켜기</button>
-            ) : (
-              <p className="notice" style={{ margin: 0 }}>{ios ? "홈 화면 앱에서 열면 알림을 켤 수 있어요." : "이 브라우저는 알림을 지원하지 않아요."}</p>
-            )}
-            <button className="btn ghost block" onClick={() => setStep("name")}>나중에</button>
+          {title("알림을 켜 둘까요?", "새 공지, 신청이 거절됐을 때, 민원에 답이 왔을 때 알려 드려요.")}
+          <div className="foot">
+            <VStack gap={2}>
+              {pushSupported() && vapidKey ? (
+                <Button variant="primary" size="lg" width="100%" label="알림 켜기" icon={<Bell size="1em" aria-hidden />} isLoading={busy} onClick={allowPush} />
+              ) : (
+                <Banner status="info" title={ios ? "홈 화면 앱에서 열면 알림을 켤 수 있어요." : "이 브라우저는 알림을 지원하지 않아요."} />
+              )}
+              <Button size="lg" width="100%" label="나중에" onClick={() => setStep("name")} />
+            </VStack>
           </div>
         </>
       )}
 
       {step === "name" && (
         <>
-          <h1>호실과 이름을 알려 주세요</h1>
-          <p className="lead">장부에 적던 그대로예요. 예약과 신청에 이 이름이 들어가요.</p>
+          {title("호실과 이름을 알려 주세요", "장부에 적던 그대로예요. 예약과 신청에 이 이름이 들어가요.")}
           <form action={submitName}>
-            <div className="row2">
-              <label className="field"><span>호실</span><input className="input num" name="room" inputMode="numeric" maxLength={3} placeholder="224" required /></label>
-              <label className="field"><span>이름</span><input className="input" name="name" maxLength={10} placeholder="김민준" required /></label>
-            </div>
-            <label className="check" style={{ marginTop: 18 }}><input type="checkbox" name="agree" />한 번 정하면 바꿀 수 없어요. 바꾸려면 사감선생님께 말씀드려야 해요.</label>
-            {err && <p className="notice error" role="alert" style={{ margin: "14px 0 0" }}>{err}</p>}
-            <button className="btn block" style={{ marginTop: 20 }} disabled={busy}>등록하기</button>
+            <VStack gap={4}>
+              <div className="row2">
+                <Field label="호실" name="room" inputMode="numeric" placeholder="224" required />
+                <Field label="이름" name="name" placeholder="김민준" required />
+              </div>
+              <CheckboxInput label="한 번 정하면 바꿀 수 없어요" description="바꾸려면 사감선생님께 말씀드려야 해요." htmlName="agree" value={agree} onChange={(c) => setAgree(c === true)} />
+              {err && <Banner status="error" title={err} />}
+              <Button type="submit" variant="primary" size="lg" width="100%" label="등록하기" isLoading={busy} />
+            </VStack>
           </form>
         </>
       )}

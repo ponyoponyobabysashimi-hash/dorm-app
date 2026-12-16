@@ -1,29 +1,43 @@
-import Link from "next/link";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import { answer, hideItem, removeItem } from "@/app/admin/actions";
+import { PageHead, Section } from "@/components/Page";
 import { Photos } from "@/components/Photos";
-import { SubmitButton } from "@/components/SubmitButton";
+import { Reveal } from "@/components/Reveal";
+import { Area, Submit } from "@/components/ui";
 import { flagged, getPost, listComments, listPosts, type Mod } from "@/lib/board";
 import { ago } from "@/lib/format";
 import { needAdmin } from "@/lib/guard";
 
-const MOD: Record<Mod, string> = { pending: "AI 검사 중", ok: "AI 통과", suspect: "AI 의심", severe: "AI 심각", unchecked: "AI 검사 안 됨" };
+const MOD: Record<Mod, { label: string; variant: "neutral" | "success" | "warning" | "error" | "info" }> = {
+  pending: { label: "AI 검사 중", variant: "info" },
+  ok: { label: "AI 통과", variant: "success" },
+  suspect: { label: "AI 의심", variant: "warning" },
+  severe: { label: "AI 심각", variant: "error" },
+  unchecked: { label: "AI 검사 안 됨", variant: "neutral" },
+};
+const by = (h?: string | null) => (h === "ai" ? "(AI)" : h === "reports" ? "(신고)" : "");
 
 function Tools({ type, id, hidden }: { type: "post" | "comment"; id: string; hidden: boolean }) {
   return (
-    <div className="actions" style={{ gap: 8 }}>
+    <div className="row" style={{ alignItems: "flex-start" }}>
       <form action={hideItem}>
         <input type="hidden" name="type" value={type} /><input type="hidden" name="id" value={id} />
         <input type="hidden" name="hidden" value={hidden ? "0" : "1"} />
-        <SubmitButton small kind="ghost">{hidden ? "되살리기" : "가리기"}</SubmitButton>
+        <Submit label={hidden ? "되살리기" : "가리기"} variant="secondary" size="sm" />
       </form>
-      <details className="reject">
-        <summary className="btn small ghost">삭제</summary>
-        <form action={removeItem} className="reject-form">
+      <Reveal label="삭제">
+        <form action={removeItem} className="row">
           <input type="hidden" name="type" value={type} /><input type="hidden" name="id" value={id} />
-          <span className="sub" style={{ flex: 1 }}>지우면 되돌릴 수 없어요.</span>
-          <SubmitButton small kind="danger">지우기</SubmitButton>
+          <Text type="supporting" color="secondary">지우면 되돌릴 수 없어요.</Text>
+          <Submit label="지우기" variant="destructive" size="sm" />
         </form>
-      </details>
+      </Reveal>
     </div>
   );
 }
@@ -36,86 +50,100 @@ export default async function AdminBoard({ searchParams }: { searchParams: Promi
     const post = await getPost(c, p, "admin");
     const comments = post ? await listComments(c, "post", p, "admin") : [];
     return (
-      <main>
-        <header className="top"><Link href="/admin/board" className="back">← 게시판</Link></header>
-        {!post ? <p className="empty">없는 글이에요.</p> : (
+      <main className="page">
+        <PageHead back={{ href: "/admin/board", label: "게시판" }} />
+        {!post ? <Card><EmptyState title="없는 글이에요" /></Card> : (
           <>
-            <article className="card">
-              <div className="meta" style={{ marginTop: 0 }}>
-                <b style={{ color: "var(--ink)" }}>{post.realName}</b>{post.anonymous && <span className="chip gray">익명으로 씀</span>}
-                <span>{ago(post.createdAt)}</span><span className="mod">{post.mod && MOD[post.mod]}</span>
-                {post.hidden && <span className="chip red">가려짐{post.hiddenBy === "ai" ? "(AI)" : post.hiddenBy === "reports" ? "(신고)" : ""}</span>}
-              </div>
-              <p className="body" style={{ color: "var(--ink)" }}>{post.body}</p>
-              <Photos ids={post.photos} />
-              <div className="meta"><span>동의 {post.likeCount}</span><span>댓글 {post.commentCount}</span></div>
-              <Tools type="post" id={post.id} hidden={!!post.hidden} />
-            </article>
-            <form action={answer} className="card stack">
-              <input type="hidden" name="id" value={post.id} />
-              <label className="field"><span>공식 답변 {post.answered && "(이미 답함, 하나 더 달기)"}</span>
-                <textarea className="textarea" name="body" maxLength={2000} required placeholder="글쓴이와 동의한 학생에게 알림이 가요" />
-              </label>
-              <SubmitButton block>답변 올리기</SubmitButton>
-            </form>
-            <div className="section-title">댓글 {comments.length}</div>
-            {comments.map((m) => (
-              <div key={m.id} className="card">
-                <div className="meta" style={{ marginTop: 0 }}>
-                  <b style={{ color: "var(--ink)" }}>{m.official ? "사감선생님(공식)" : m.realName}</b>
-                  {!m.official && m.author === "익명" && <span className="chip gray">익명</span>}
-                  <span>{ago(m.createdAt)}</span>{m.mod && <span className="mod">{MOD[m.mod]}</span>}
-                  {m.hidden && <span className="chip red">가려짐</span>}
+            <Card>
+              <VStack gap={3}>
+                <div className="row">
+                  <Text weight="semibold">{post.realName}</Text>
+                  {post.anonymous && <Badge label="익명으로 씀" />}
+                  <Text type="supporting" color="secondary">{ago(post.createdAt)}</Text>
+                  {post.mod && <Badge label={MOD[post.mod].label} variant={MOD[post.mod].variant} />}
+                  {post.hidden && <Badge label={`가려짐${by(post.hiddenBy)}`} variant="error" />}
                 </div>
-                <p className="body" style={{ color: "var(--ink)" }}>{m.body}</p>
-                <Tools type="comment" id={m.id} hidden={!!m.hidden} />
-              </div>
-            ))}
+                <Text display="block" as="p" size="lg"><span className="pre">{post.body}</span></Text>
+                <Photos ids={post.photos} />
+                <Text type="supporting" color="secondary">동의 {post.likeCount}, 댓글 {post.commentCount}</Text>
+                <Tools type="post" id={post.id} hidden={!!post.hidden} />
+              </VStack>
+            </Card>
+            <Card>
+              <form action={answer}>
+                <input type="hidden" name="id" value={post.id} />
+                <VStack gap={3}>
+                  <Area label={`공식 답변${post.answered ? " (이미 답함, 하나 더 달기)" : ""}`} name="body" maxLength={2000} required rows={4} placeholder="글쓴이와 동의한 학생에게 알림이 가요" />
+                  <Submit label="답변 올리기" full />
+                </VStack>
+              </form>
+            </Card>
+            <Section title={`댓글 ${comments.length}`}>
+              {comments.map((m) => (
+                <Card key={m.id}>
+                  <VStack gap={2}>
+                    <div className="row">
+                      <Text weight="semibold">{m.official ? "사감선생님(공식)" : m.realName}</Text>
+                      {!m.official && m.author === "익명" && <Badge label="익명" />}
+                      <Text type="supporting" color="secondary">{ago(m.createdAt)}</Text>
+                      {m.mod && <Badge label={MOD[m.mod].label} variant={MOD[m.mod].variant} />}
+                      {m.hidden && <Badge label="가려짐" variant="error" />}
+                    </div>
+                    <Text display="block" as="p"><span className="pre">{m.body}</span></Text>
+                    <Tools type="comment" id={m.id} hidden={!!m.hidden} />
+                  </VStack>
+                </Card>
+              ))}
+            </Section>
           </>
         )}
-        <div style={{ height: 16 }} />
       </main>
     );
   }
 
   const [flags, posts] = await Promise.all([flagged(c), listPosts(c, { sort: "new", viewer: "admin" })]);
-  const urgent = flags;
   return (
-    <main>
-      <header className="top"><h1>게시판 관리</h1></header>
-      <div className="section-title">먼저 볼 것 {urgent.length}</div>
-      {urgent.length === 0 ? <p className="empty">AI나 신고로 걸린 글이 없어요.</p> : urgent.map((f) => (
-        <div key={f.type + f.id} className="card">
-          <div className="meta" style={{ marginTop: 0 }}>
-            <span className="chip gray">{f.type === "post" ? "글" : "댓글"}</span>
-            <span className="mod">{MOD[f.mod]}</span>
-            {f.hidden && <span className="chip red">가려짐{f.hiddenBy === "ai" ? "(AI)" : f.hiddenBy === "reports" ? "(신고)" : ""}</span>}
-            <span>{ago(f.createdAt)}</span>
-          </div>
-          <p className="body" style={{ color: "var(--ink)", display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{f.body}</p>
-          <div className="actions" style={{ gap: 8 }}>
-            {f.parentType === "notice" ? <span className="chip gray">공지 댓글</span> : (
-              <Link className="btn small ghost" href={`/admin/board?p=${f.type === "post" ? f.id : f.parentId}`}>{f.type === "post" ? "글 보기" : "원글 보기"}</Link>
-            )}
-          </div>
-          <Tools type={f.type} id={f.id} hidden={f.hidden} />
-        </div>
-      ))}
-      <div className="section-title">전체 글</div>
-      {posts.length === 0 ? <p className="empty">아직 글이 없어요.</p> : (
-        <div className="list">
-          {posts.map((x) => (
-            <Link key={x.id} href={`/admin/board?p=${x.id}`}>
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.body}</div>
-                <div className="sub">{x.realName}{x.anonymous ? "(익명)" : ""}, 동의 {x.likeCount}, 댓글 {x.commentCount}, {ago(x.createdAt)}</div>
-              </div>
-              {x.hidden ? <span className="chip red">가려짐</span> : x.answered ? <span className="chip">답함</span> : null}
-            </Link>
+    <main className="page wide">
+      <PageHead title="게시판 관리" />
+      <div className="cols">
+        <Section title={`먼저 볼 것 ${flags.length}`}>
+          {flags.length === 0 ? <Card><EmptyState isCompact title="AI나 신고로 걸린 글이 없어요" /></Card> : flags.map((f) => (
+            <Card key={f.type + f.id}>
+              <VStack gap={2}>
+                <div className="row">
+                  <Badge label={f.type === "post" ? "글" : "댓글"} />
+                  <Badge label={MOD[f.mod].label} variant={MOD[f.mod].variant} />
+                  {f.hidden && <Badge label={`가려짐${by(f.hiddenBy)}`} variant="error" />}
+                  <Text type="supporting" color="secondary">{ago(f.createdAt)}</Text>
+                </div>
+                <Text display="block" as="p" maxLines={4}>{f.body}</Text>
+                <div className="row" style={{ alignItems: "flex-start" }}>
+                  {f.parentType === "notice" ? <Badge label="공지 댓글" /> : (
+                    <Button size="sm" variant="ghost" href={`/admin/board?p=${f.type === "post" ? f.id : f.parentId}`} label={f.type === "post" ? "글 보기" : "원글 보기"} />
+                  )}
+                  <Tools type={f.type} id={f.id} hidden={f.hidden} />
+                </div>
+              </VStack>
+            </Card>
           ))}
-        </div>
-      )}
-      <div style={{ height: 16 }} />
+        </Section>
+        <Section title="전체 글">
+          <Card padding={1}>
+            {posts.length === 0 ? <EmptyState isCompact title="아직 글이 없어요" /> : (
+              <List hasDividers>
+                {posts.map((x) => (
+                  <ListItem
+                    key={x.id} href={`/admin/board?p=${x.id}`}
+                    label={<span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.body}</span>}
+                    description={`${x.realName}${x.anonymous ? "(익명)" : ""}, 동의 ${x.likeCount}, 댓글 ${x.commentCount}, ${ago(x.createdAt)}`}
+                    endContent={x.hidden ? <Badge label="가려짐" variant="error" /> : x.answered ? <Badge label="답함" variant="success" /> : undefined}
+                  />
+                ))}
+              </List>
+            )}
+          </Card>
+        </Section>
+      </div>
     </main>
   );
 }

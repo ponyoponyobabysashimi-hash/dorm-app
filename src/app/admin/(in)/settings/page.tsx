@@ -1,5 +1,12 @@
+import { Card } from "@astryxdesign/core/Card";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Heading } from "@astryxdesign/core/Heading";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import { saveNumbers, saveSlots, setEntryCode, unbind } from "@/app/admin/actions";
-import { SubmitButton } from "@/components/SubmitButton";
+import { Note, PageHead, Section } from "@/components/Page";
+import { Field, Num, Submit, Time } from "@/components/ui";
 import { needAdmin } from "@/lib/guard";
 import { findDevicesByName } from "@/lib/identity";
 import { ROOMS, type RoomId } from "@/lib/rooms";
@@ -20,72 +27,93 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
   const c = await needAdmin();
   const [slots, cap, th] = await Promise.all([getSetting(c, "slots"), getSetting(c, "gym_capacity"), getSetting(c, "report_threshold")]);
   const found = q?.trim() ? await findDevicesByName(c, q.trim()) : [];
-  const msg = m ? MSG[m] : undefined;
 
   return (
-    <main>
-      <header className="top"><h1>설정</h1></header>
-      {msg && <p className={`notice${msg.ok ? "" : " error"}`} role="status">{msg.text}</p>}
+    <main className="page wide">
+      <PageHead title="설정" />
+      <Note msg={m ? MSG[m] : undefined} />
+      <div className="cols">
+        <VStack gap={4}>
+          <Section title="특별실 시간대">
+            {(Object.keys(ROOMS) as RoomId[]).map((r) => (
+              <Card key={r}>
+                <form action={saveSlots}>
+                  <input type="hidden" name="room" value={r} />
+                  <VStack gap={3}>
+                    <Heading level={3}>{ROOMS[r].label}</Heading>
+                    {[...slots[r], { id: "new1", start: "", end: "" }, { id: "new2", start: "", end: "" }].map((s) => (
+                      <div key={s.id} className="slot-row">
+                        <Time label="시작" name="start" value={s.start} />
+                        <span>~</span>
+                        <Time label="끝" name="end" value={s.end} />
+                      </div>
+                    ))}
+                    <Text type="supporting" color="secondary">빈 칸에 쓰면 추가, 두 칸을 다 지우면 삭제돼요. 06:50보다 이른 시각(예: 00:00~02:00)은 밤늦은 시간대로 봐요.</Text>
+                    <Submit label={`${ROOMS[r].label} 저장`} full />
+                  </VStack>
+                </form>
+              </Card>
+            ))}
+          </Section>
+        </VStack>
 
-      <div className="section-title">입장 코드</div>
-      <form action={setEntryCode} className="card stack">
-        <label className="field"><span>새 코드 (숫자 4~6자리)</span>
-          <input className="input num" name="code" inputMode="numeric" pattern="\d{4,6}" maxLength={6} required autoComplete="off" />
-        </label>
-        <p className="meta" style={{ marginTop: 0 }}>바꾸면 모든 학생 기기가 새 코드를 한 번 다시 넣어야 해요. 등록한 호실·이름은 그대로예요.</p>
-        <SubmitButton block kind="danger">코드 바꾸기</SubmitButton>
-      </form>
-
-      <div className="section-title">특별실 시간대</div>
-      {(Object.keys(ROOMS) as RoomId[]).map((r) => (
-        <form key={r} action={saveSlots} className="card stack">
-          <h2>{ROOMS[r].label}</h2>
-          <input type="hidden" name="room" value={r} />
-          {[...slots[r], { id: "new1", start: "", end: "" }, { id: "new2", start: "", end: "" }].map((s) => (
-            <div key={s.id} className="slot-row">
-              <input className="input" type="time" name="start" defaultValue={s.start} aria-label="시작" />
-              <span>~</span>
-              <input className="input" type="time" name="end" defaultValue={s.end} aria-label="끝" />
-            </div>
-          ))}
-          <p className="meta" style={{ marginTop: 0 }}>빈 칸에 쓰면 추가, 두 칸을 다 지우면 삭제돼요. 06:50보다 이른 시각(예: 00:00~02:00)은 밤늦은 시간대로 봐요.</p>
-          <SubmitButton block>{ROOMS[r].label} 저장</SubmitButton>
-        </form>
-      ))}
-
-      <div className="section-title">숫자</div>
-      <form action={saveNumbers} className="card stack">
-        <label className="field"><span>체력단련실 시간대별 정원 (0 = 제한 없음)</span>
-          <input className="input num" type="number" name="gym_capacity" min={0} max={200} defaultValue={cap} required />
-        </label>
-        <label className="field"><span>신고 몇 번이면 자동으로 가릴까요</span>
-          <input className="input num" type="number" name="report_threshold" min={1} max={100} defaultValue={th} required />
-        </label>
-        <SubmitButton block>저장</SubmitButton>
-      </form>
-
-      <div className="section-title">이름 묶음 풀기</div>
-      <form className="card stack" method="get">
-        <label className="field"><span>이름이나 호실로 찾기</span>
-          <input className="input" name="q" defaultValue={q} placeholder="예: 김민준 또는 224" />
-        </label>
-        <SubmitButton block kind="ghost">찾기</SubmitButton>
-      </form>
-      {q && (found.length === 0 ? <p className="empty" style={{ marginTop: 12 }}>찾은 학생이 없어요.</p> : (
-        <div className="list" style={{ marginTop: 12 }}>
-          {found.map((x) => (
-            <div key={x.deviceId}>
-              <span>{x.room}호 {x.name}</span>
-              <form action={unbind}>
-                <input type="hidden" name="deviceId" value={x.deviceId} />
-                <input type="hidden" name="q" value={q} />
-                <SubmitButton small kind="danger">풀기</SubmitButton>
+        <VStack gap={4}>
+          <Section title="입장 코드">
+            <Card>
+              <form action={setEntryCode}>
+                <VStack gap={3}>
+                  <Field label="새 코드 (숫자 4~6자리)" name="code" inputMode="numeric" required autoComplete="off"
+                    description="바꾸면 모든 학생 기기가 새 코드를 한 번 다시 넣어야 해요. 등록한 호실·이름은 그대로예요." />
+                  <Submit label="코드 바꾸기" variant="destructive" full />
+                </VStack>
               </form>
-            </div>
-          ))}
-        </div>
-      ))}
-      <div style={{ height: 16 }} />
+            </Card>
+          </Section>
+
+          <Section title="숫자">
+            <Card>
+              <form action={saveNumbers}>
+                <VStack gap={3}>
+                  <Num label="체력단련실 시간대별 정원 (0 = 제한 없음)" name="gym_capacity" min={0} max={200} value={cap} />
+                  <Num label="신고 몇 번이면 자동으로 가릴까요" name="report_threshold" min={1} max={100} value={th} />
+                  <Submit label="저장" full />
+                </VStack>
+              </form>
+            </Card>
+          </Section>
+
+          <Section title="이름 묶음 풀기">
+            <Card>
+              <form method="get">
+                <VStack gap={3}>
+                  <Field label="이름이나 호실로 찾기" name="q" type="search" value={q} placeholder="예: 김민준 또는 224" />
+                  <Submit label="찾기" variant="secondary" full />
+                </VStack>
+              </form>
+            </Card>
+            {q && (
+              <Card padding={1}>
+                {found.length === 0 ? <EmptyState isCompact title="찾은 학생이 없어요" /> : (
+                  <List hasDividers>
+                    {found.map((x) => (
+                      <ListItem
+                        key={x.deviceId} label={`${x.room}호 ${x.name}`}
+                        endContent={
+                          <form action={unbind}>
+                            <input type="hidden" name="deviceId" value={x.deviceId} />
+                            <input type="hidden" name="q" value={q} />
+                            <Submit label="풀기" variant="destructive" size="sm" />
+                          </form>
+                        }
+                      />
+                    ))}
+                  </List>
+                )}
+              </Card>
+            )}
+          </Section>
+        </VStack>
+      </div>
     </main>
   );
 }

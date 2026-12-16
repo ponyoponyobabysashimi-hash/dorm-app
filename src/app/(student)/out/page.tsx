@@ -1,5 +1,12 @@
+import { Badge } from "@astryxdesign/core/Badge";
+import { Card } from "@astryxdesign/core/Card";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import { withdrawOuting, applyOuting } from "@/app/(student)/actions";
-import { SubmitButton } from "@/components/SubmitButton";
+import { Note, PageHead, Section } from "@/components/Page";
+import { Choice, Field, Submit, When } from "@/components/ui";
 import { localDateTime } from "@/lib/format";
 import { needStudent } from "@/lib/guard";
 import { myOutings } from "@/lib/outings";
@@ -18,66 +25,56 @@ export default async function OutPage({ searchParams }: { searchParams: Promise<
   const { c, deviceId, me } = await needStudent();
   const list = (await myOutings(c, deviceId)).filter((o) => o.status !== "cancelled").slice(0, 20);
   const nowLocal = kstLocal(new Date());
-  const msg = m ? MSG[m] : undefined;
 
   return (
-    <main>
-      <header className="top"><h1>외출·외박 신청</h1></header>
-      {msg && <p className={`notice${msg.ok ? "" : " error"}`} role="status">{msg.text}</p>}
+    <main className="page">
+      <PageHead title="외출·외박 신청" right={<span className="me">{me.room}호 {me.name}</span>} />
+      <Note msg={m ? MSG[m] : undefined} />
 
-      <form action={applyOuting} className="card stack" style={{ marginTop: 12 }}>
-        <div className="field">
-          <span>신청하는 사람</span>
-          <div className="input" style={{ background: "var(--fill)", color: "var(--ink-2)" }}>{me.room}호 {me.name}</div>
-        </div>
-        <div className="seg" role="radiogroup" aria-label="구분">
-          <label><input type="radio" name="kind" value="외출" defaultChecked />외출</label>
-          <label><input type="radio" name="kind" value="외박" />외박</label>
-        </div>
-        <label className="field">
-          <span>사유</span>
-          <input className="input" name="reason" maxLength={200} required placeholder="예: 병원 진료" />
-        </label>
-        <>
-          <label className="field">
-            <span>나가는 시간</span>
-            <input className="input" type="datetime-local" name="leaveAt" required min={nowLocal.slice(0, 10) + "T00:00"} />
-          </label>
-          <label className="field">
-            <span>돌아오는 시간</span>
-            <input className="input" type="datetime-local" name="returnAt" required min={nowLocal.slice(0, 10) + "T00:00"} />
-          </label>
-        </>
-        <SubmitButton block>신청하기</SubmitButton>
-      </form>
+      <Card>
+        <form action={applyOuting}>
+          <VStack gap={4}>
+            <Choice label="구분" name="kind" options={["외출", "외박"]} />
+            <Field label="사유" name="reason" maxLength={200} required placeholder="예: 병원 진료" />
+            <When label="나가는 시간" name="leaveAt" min={nowLocal.slice(0, 10) + "T00:00"} />
+            <When label="돌아오는 시간" name="returnAt" min={nowLocal.slice(0, 10) + "T00:00"} />
+            <Text type="supporting" color="secondary">사감선생님이 거절하지 않으면 그대로 접수돼요. 거절되면 알림이 가요.</Text>
+            <Submit label="신청하기" size="lg" full />
+          </VStack>
+        </form>
+      </Card>
 
-      <div className="section-title">내 신청</div>
-      {list.length === 0 ? (
-        <p className="empty">아직 신청한 적이 없어요.</p>
-      ) : (
-        <div className="list">
-          {list.map((o) => (
-            <div key={o.id}>
-              <div style={{ minWidth: 0 }}>
-                <div><b>{o.kind}</b> {o.reason}</div>
-                <div className="sub">{localDateTime(o.leaveAt)} ~ {localDateTime(o.returnAt)}</div>
-                {o.status === "rejected" && <div className="reason">거절 이유: {o.rejectReason}</div>}
-              </div>
-              {o.status === "rejected" ? (
-                <span className="chip red">거절됨</span>
-              ) : o.returnAt > nowLocal ? (
-                <form action={withdrawOuting}>
-                  <input type="hidden" name="id" value={o.id} />
-                  <SubmitButton small kind="ghost">취소</SubmitButton>
-                </form>
-              ) : (
-                <span className="chip gray">지난 신청</span>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-      <div style={{ height: 16 }} />
+      <Section title="내 신청">
+        <Card padding={1}>
+          {list.length === 0 ? (
+            <EmptyState isCompact title="아직 신청한 적이 없어요" />
+          ) : (
+            <List hasDividers>
+              {list.map((o) => (
+                <ListItem
+                  key={o.id}
+                  label={`${o.kind} ${o.reason}`}
+                  description={
+                    <>
+                      {localDateTime(o.leaveAt)} ~ {localDateTime(o.returnAt)}
+                      {o.status === "rejected" && <><br />거절 이유: {o.rejectReason}</>}
+                    </>
+                  }
+                  endContent={
+                    o.status === "rejected" ? <Badge label="거절됨" variant="error" />
+                    : o.returnAt > nowLocal ? (
+                      <form action={withdrawOuting}>
+                        <input type="hidden" name="id" value={o.id} />
+                        <Submit label="취소" variant="secondary" size="sm" />
+                      </form>
+                    ) : <Badge label="지난 신청" />
+                  }
+                />
+              ))}
+            </List>
+          )}
+        </Card>
+      </Section>
     </main>
   );
 }

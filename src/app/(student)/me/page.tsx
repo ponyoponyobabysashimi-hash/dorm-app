@@ -1,9 +1,9 @@
+import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { sendMessage } from "@/app/(student)/actions";
-import { Photos } from "@/components/Photos";
-import { PhotoPicker } from "@/components/PhotoPicker";
-import { SubmitButton } from "@/components/SubmitButton";
+import { Note, PageHead } from "@/components/Page";
+import { Composer, Thread } from "@/components/Thread";
+import { Banner } from "@astryxdesign/core/Banner";
 import { myThread } from "@/lib/complaints";
-import { ago } from "@/lib/format";
 import { needStudent } from "@/lib/guard";
 
 const MSG: Record<string, string> = {
@@ -17,25 +17,15 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ m?:
   const { c, deviceId, me } = await needStudent();
   const msgs = await myThread(c, deviceId);
   return (
-    <main>
-      <header className="top"><h1>사감선생님께</h1><span className="me">{me.room}호 {me.name}</span></header>
-      <p className="notice">여기 쓴 글은 사감선생님만 봐요. 이름({me.room}호 {me.name})이 함께 전해져요.</p>
-      {m && MSG[m] && <p className="notice error" role="alert">{MSG[m]}</p>}
-      <div className="chat" aria-live="polite">
-        {msgs.length === 0 && <p className="empty" style={{ margin: "12px 0" }}>궁금한 점이나 불편한 점을 편하게 적어 주세요.</p>}
-        {msgs.map((x) => (
-          <div key={x.id} className={`bubble ${x.fromAdmin ? "them" : "me"}`}>
-            {x.body}
-            <Photos ids={x.photos} />
-            <span className="t">{x.fromAdmin ? "사감선생님 " : ""}{ago(x.createdAt)}</span>
-          </div>
-        ))}
-      </div>
-      <form action={sendMessage} className="composer">
-        <PhotoPicker />
-        <textarea className="textarea" name="body" maxLength={2000} required placeholder="메시지 쓰기" aria-label="메시지" style={{ flex: 1 }} />
-        <SubmitButton>보내기</SubmitButton>
-      </form>
+    <main className="page">
+      <PageHead title="사감선생님께" right={<span className="me">{me.room}호 {me.name}</span>} />
+      <Banner status="info" title="여기 쓴 글은 사감선생님만 봐요." description={`이름(${me.room}호 ${me.name})이 함께 전해져요.`} />
+      <Note msg={m && MSG[m] ? { ok: false, text: MSG[m] } : undefined} />
+      <Thread
+        msgs={msgs} mine={(x) => !x.fromAdmin} them="사감선생님"
+        empty={<EmptyState isCompact title="궁금한 점이나 불편한 점을 편하게 적어 주세요" />}
+      />
+      <Composer action={sendMessage} photo label="메시지 쓰기" />
     </main>
   );
 }

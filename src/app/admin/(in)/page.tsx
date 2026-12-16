@@ -1,6 +1,12 @@
-import Link from "next/link";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { ClickableCard } from "@astryxdesign/core/ClickableCard";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { List, ListItem } from "@astryxdesign/core/List";
 import { logout, rejectOut, rejectRes } from "@/app/admin/actions";
 import { AdminPush } from "@/components/AdminPush";
+import { PageHead, Section } from "@/components/Page";
 import { RejectForm } from "@/components/RejectForm";
 import { flagged } from "@/lib/board";
 import { adminThreads } from "@/lib/complaints";
@@ -11,6 +17,14 @@ import { roomBoard } from "@/lib/reservations";
 import { ROOMS, seatName, type RoomId } from "@/lib/rooms";
 import { getSetting } from "@/lib/settings";
 import { addDays, kstParts, opDay } from "@/lib/time";
+
+function Stat({ href, n, label }: { href: string; n: number; label: string }) {
+  return (
+    <ClickableCard href={href} label={`${label} ${n}`}>
+      <div className={`stat${n > 0 ? " hot" : ""}`}><b>{n}</b><span>{label}</span></div>
+    </ClickableCard>
+  );
+}
 
 export default async function AdminHome() {
   const c = await needAdmin();
@@ -25,7 +39,6 @@ export default async function AdminHome() {
     adminThreads(c),
     getSetting(c, "slots"),
   ]);
-  const waiting = flags.length;
   const unread = threads.reduce((n, t) => n + t.unread, 0);
   const slotText = (room: RoomId, id: string) => {
     const s = slots[room].find((x) => x.id === id);
@@ -33,63 +46,55 @@ export default async function AdminHome() {
   };
 
   return (
-    <main>
-      <header className="top">
-        <h1>오늘 한눈에</h1>
-        <form action={logout}><button className="link-btn">나가기</button></form>
-      </header>
+    <main className="page wide">
+      <PageHead title="오늘 한눈에" right={<form action={logout}><Button type="submit" variant="ghost" label="나가기" /></form>} />
       <div className="stats">
-        <Link href="/admin/board"><b>{waiting}</b><span>확인할 글</span></Link>
-        <Link href="/admin/complaints"><b>{unread}</b><span>새 민원</span></Link>
-        <a href="#outings"><b>{outs.filter((o) => o.status === "accepted").length}</b><span>외출·외박</span></a>
+        <Stat href="/admin/board" n={flags.length} label="확인할 글" />
+        <Stat href="/admin/complaints" n={unread} label="새 민원" />
+        <Stat href="#outings" n={outs.filter((o) => o.status === "accepted").length} label="외출·외박" />
       </div>
-      <AdminPush vapidKey={process.env.VAPID_PUBLIC_KEY || ""} />
+      <div><AdminPush vapidKey={process.env.VAPID_PUBLIC_KEY || ""} /></div>
 
       <div className="cols">
-      <section>
-      <div className="section-title" id="outings">외출·외박 (오늘부터 7일)</div>
-      {outs.length === 0 ? (
-        <p className="empty">신청이 없어요.</p>
-      ) : (
-        <div className="list">
-          {outs.map((o) => (
-            <div key={o.id} className="wrap">
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div><b>{o.roomNo}호 {o.name}</b> {o.kind}, {o.reason}</div>
-                <div className="sub">{localDateTime(o.leaveAt)} ~ {localDateTime(o.returnAt)}, 이번 주 {o.weekCount}번째</div>
-                {o.status === "rejected" && <div className="reason">거절함: {o.rejectReason}</div>}
-              </div>
-              {o.status === "rejected" ? <span className="chip red">거절됨</span> : <RejectForm action={rejectOut} id={o.id} />}
-            </div>
+        <div id="outings">
+          <Section title="외출·외박 (오늘부터 7일)">
+            <Card padding={1}>
+              {outs.length === 0 ? <EmptyState isCompact title="신청이 없어요" /> : (
+                <List hasDividers>
+                  {outs.map((o) => (
+                    <ListItem
+                      key={o.id} align="start"
+                      label={`${o.roomNo}호 ${o.name}, ${o.kind} ${o.reason}`}
+                      description={<>{localDateTime(o.leaveAt)} ~ {localDateTime(o.returnAt)}, 이번 주 {o.weekCount}번째{o.status === "rejected" && <><br />거절함: {o.rejectReason}</>}</>}
+                      endContent={o.status === "rejected" ? <Badge label="거절됨" variant="error" /> : <RejectForm action={rejectOut} id={o.id} />}
+                    />
+                  ))}
+                </List>
+              )}
+            </Card>
+          </Section>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          {rooms.map((r, i) => (
+            <Section key={r} title={`${ROOMS[r].label} 오늘 예약 ${boards[i].length}건`}>
+              <Card padding={1}>
+                {boards[i].length === 0 ? <EmptyState isCompact title="예약이 없어요" /> : (
+                  <List hasDividers>
+                    {boards[i].map((b) => (
+                      <ListItem
+                        key={b.id} align="start"
+                        label={`${b.roomNo}호 ${b.name}${b.seat ? ` ${seatName(r, b.seat)}` : ""}`}
+                        description={slotText(r, b.slotId)}
+                        endContent={<RejectForm action={rejectRes} id={b.id} />}
+                      />
+                    ))}
+                  </List>
+                )}
+              </Card>
+            </Section>
           ))}
         </div>
-      )}
-
-      </section>
-      <section>
-      {rooms.map((r, i) => (
-        <section key={r}>
-          <div className="section-title">{ROOMS[r].label} 오늘 예약 {boards[i].length}건</div>
-          {boards[i].length === 0 ? (
-            <p className="empty">예약이 없어요.</p>
-          ) : (
-            <div className="list">
-              {boards[i].map((b) => (
-                <div key={b.id} className="wrap">
-                  <div style={{ flex: 1 }}>
-                    <div><b>{b.roomNo}호 {b.name}</b>{b.seat ? ` ${seatName(r, b.seat)}` : ""}</div>
-                    <div className="sub">{slotText(r, b.slotId)}</div>
-                  </div>
-                  <RejectForm action={rejectRes} id={b.id} />
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      ))}
-      </section>
       </div>
-      <div style={{ height: 16 }} />
     </main>
   );
 }

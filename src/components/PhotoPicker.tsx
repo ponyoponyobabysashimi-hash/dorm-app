@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { resizeToJpeg } from "@/lib/client/resize";
-import { Icon } from "./Icon";
+import { Camera, X } from "lucide-react";
 
 /** 사진을 줄여서 숨은 file input(name="photo")에 담는다. 폼은 그대로 서버 함수로 보낸다. */
 export function PhotoPicker({ max = 4 }: { max?: number }) {
@@ -39,12 +39,12 @@ export function PhotoPicker({ max = 4 }: { max?: number }) {
       {urls.map((u, i) => (
         <div key={u}>
           <img src={u} alt={`첨부 ${i + 1}`} />
-          <button type="button" aria-label="사진 빼기" onClick={() => setFiles((p) => p.filter((_, j) => j !== i))}><Icon name="close" size={14} /></button>
+          <button type="button" aria-label="사진 빼기" onClick={() => setFiles((p) => p.filter((_, j) => j !== i))}><X size={14} aria-hidden /></button>
         </div>
       ))}
       {files.length < max && (
         <label className="add-photo" aria-label="사진 추가">
-          {busy ? "…" : <Icon name="camera" />}
+          {busy ? "…" : <Camera size={22} strokeWidth={1.75} aria-hidden />}
           <input type="file" accept="image/*" multiple hidden onChange={(e) => { pick(e.target.files); e.target.value = ""; }} />
         </label>
       )}

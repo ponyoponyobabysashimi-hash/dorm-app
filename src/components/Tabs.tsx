@@ -2,55 +2,65 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Icon } from "./Icon";
+import { AppShell } from "@astryxdesign/core/AppShell";
+import { Badge } from "@astryxdesign/core/Badge";
+import { SideNav, SideNavHeading, SideNavItem } from "@astryxdesign/core/SideNav";
+import { Armchair, DoorOpen, House, Mail, Megaphone, MessagesSquare, Settings } from "lucide-react";
 
-const TABS = [
-  { href: "/", label: "공지", icon: "notice", match: (p: string) => p === "/" || p.startsWith("/n/") },
-  { href: "/rooms/info", label: "예약", icon: "seat", match: (p: string) => p.startsWith("/rooms") },
-  { href: "/out", label: "외출", icon: "door", match: (p: string) => p.startsWith("/out") },
-  { href: "/board", label: "청원", icon: "board", match: (p: string) => p.startsWith("/board") },
-  { href: "/me", label: "민원", icon: "mail", match: (p: string) => p.startsWith("/me") },
+type Tab = { href: string; label: string; icon: React.ElementType; match: (p: string) => boolean; count?: number };
+
+const STUDENT: Tab[] = [
+  { href: "/", label: "공지", icon: Megaphone, match: (p) => p === "/" || p.startsWith("/n/") },
+  { href: "/rooms/info", label: "예약", icon: Armchair, match: (p) => p.startsWith("/rooms") },
+  { href: "/out", label: "외출", icon: DoorOpen, match: (p) => p.startsWith("/out") },
+  { href: "/board", label: "청원", icon: MessagesSquare, match: (p) => p.startsWith("/board") },
+  { href: "/me", label: "민원", icon: Mail, match: (p) => p.startsWith("/me") },
 ];
 
-export function Tabs() {
+const ADMIN: Tab[] = [
+  { href: "/admin", label: "오늘", icon: House, match: (p) => p === "/admin" },
+  { href: "/admin/board", label: "게시판", icon: MessagesSquare, match: (p) => p.startsWith("/admin/board") },
+  { href: "/admin/complaints", label: "민원", icon: Mail, match: (p) => p.startsWith("/admin/complaints") },
+  { href: "/admin/notices", label: "공지", icon: Megaphone, match: (p) => p.startsWith("/admin/notices") },
+  { href: "/admin/settings", label: "설정", icon: Settings, match: (p) => p.startsWith("/admin/settings") },
+];
+
+function Shell({ tabs, heading, sub, children }: { tabs: Tab[]; heading: string; sub: string; children: React.ReactNode }) {
   const path = usePathname();
+  const side = (
+    <div className="side-only">
+      <SideNav header={<SideNavHeading heading={heading} subheading={sub} />}>
+        {tabs.map((t) => (
+          <SideNavItem
+            key={t.href} label={t.label} href={t.href} isSelected={t.match(path)}
+            icon={<t.icon size="1em" aria-hidden />}
+            endContent={t.count ? <Badge label={String(t.count)} variant="error" /> : undefined}
+          />
+        ))}
+      </SideNav>
+    </div>
+  );
   return (
-    <nav className="tabs" aria-label="주요 메뉴">
-      <div>
-        {TABS.map((t) => {
-          const on = t.match(path);
-          return (
-            <Link key={t.href} href={t.href} aria-current={on ? "page" : undefined}>
-              <Icon name={t.icon} size={24} filled={false} />
-              {t.label}
-            </Link>
-          );
-        })}
-      </div>
-    </nav>
+    <AppShell sideNav={side} mobileNav={false} height="auto" variant="wash" contentPadding={0}>
+      {children}
+      <nav className="bottom-tabs" aria-label="주요 메뉴">
+        {tabs.map((t) => (
+          <Link key={t.href} href={t.href} aria-current={t.match(path) ? "page" : undefined}>
+            <t.icon size={22} strokeWidth={1.75} aria-hidden />
+            {t.label}
+            {t.count ? <span className="badge">{t.count}</span> : null}
+          </Link>
+        ))}
+      </nav>
+    </AppShell>
   );
 }
 
-const ADMIN_TABS = [
-  { href: "/admin", label: "오늘", icon: "notice", match: (p: string) => p === "/admin" },
-  { href: "/admin/board", label: "게시판", icon: "board", match: (p: string) => p.startsWith("/admin/board") },
-  { href: "/admin/complaints", label: "민원", icon: "mail", match: (p: string) => p.startsWith("/admin/complaints") },
-  { href: "/admin/notices", label: "공지", icon: "pin", match: (p: string) => p.startsWith("/admin/notices") },
-  { href: "/admin/settings", label: "설정", icon: "seat", match: (p: string) => p.startsWith("/admin/settings") },
-];
+export function StudentShell({ children }: { children: React.ReactNode }) {
+  return <Shell tabs={STUDENT} heading="기숙사" sub="대전외고" >{children}</Shell>;
+}
 
-export function AdminTabs({ unread }: { unread: number }) {
-  const path = usePathname();
-  return (
-    <nav className="tabs" aria-label="사감 메뉴">
-      <div>
-        {ADMIN_TABS.map((t) => (
-          <Link key={t.href} href={t.href} aria-current={t.match(path) ? "page" : undefined}>
-            <Icon name={t.icon} size={24} />
-            {t.label}{t.href === "/admin/complaints" && unread > 0 ? ` ${unread}` : ""}
-          </Link>
-        ))}
-      </div>
-    </nav>
-  );
+export function AdminShell({ unread, children }: { unread: number; children: React.ReactNode }) {
+  const tabs = ADMIN.map((t) => (t.href === "/admin/complaints" ? { ...t, count: unread } : t));
+  return <Shell tabs={tabs} heading="기숙사 관리" sub="사감선생님">{children}</Shell>;
 }

@@ -1,7 +1,10 @@
-import Link from "next/link";
+import { Card } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import { notFound } from "next/navigation";
 import { Comments } from "@/components/Comments";
-import { Icon } from "@/components/Icon";
+import { PageHead } from "@/components/Page";
 import { Photos } from "@/components/Photos";
 import { LikeButton } from "@/components/Reactions";
 import { getNotice, listComments } from "@/lib/board";
@@ -15,17 +18,18 @@ export default async function NoticePage({ params }: { params: Promise<{ id: str
   if (!n) notFound();
   const comments = await listComments(c, "notice", id, deviceId);
   return (
-    <main>
-      <header className="top"><Link href="/" className="back"><Icon name="back" />공지</Link></header>
-      <article className="card">
-        <h2>{n.title}</h2>
-        <div className="meta" style={{ marginTop: 4 }}><span>사감선생님</span><span>{ago(n.createdAt)}</span></div>
-        <p className="body" style={{ marginTop: 14, color: "var(--ink)" }}>{n.body}</p>
-        <Photos ids={n.photos} />
-        <div className="actions"><LikeButton type="notice" id={n.id} liked={n.liked} count={n.likeCount} /></div>
-      </article>
+    <main className="page">
+      <PageHead back={{ href: "/", label: "공지" }} />
+      <Card>
+        <VStack gap={3}>
+          <Heading level={1} type="display-3">{n.title}</Heading>
+          <Text type="supporting" color="secondary">사감선생님, {ago(n.createdAt)}</Text>
+          <Text display="block" as="p" size="lg"><span className="pre">{n.body}</span></Text>
+          <Photos ids={n.photos} />
+          <div className="row actions" style={{ marginLeft: -8 }}><LikeButton type="notice" id={n.id} liked={n.liked} count={n.likeCount} /></div>
+        </VStack>
+      </Card>
       <Comments items={comments} parentType="notice" parentId={n.id} />
-      <div style={{ height: 16 }} />
     </main>
   );
 }

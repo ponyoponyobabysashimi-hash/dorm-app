@@ -1,4 +1,9 @@
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import { redirect } from "next/navigation";
+import { Note } from "@/components/Page";
+import { Field, Submit } from "@/components/ui";
 import { deviceValid } from "@/lib/access";
 import { ready } from "@/lib/db";
 import { currentDevice } from "@/lib/session";
@@ -16,15 +21,16 @@ export default async function EnterPage({ searchParams }: { searchParams: Promis
   return (
     <main className="gate">
       <span className="brand">기숙사</span>
-      <h1>입장 코드를 넣어 주세요</h1>
-      <p className="lead">사감실 앞에 붙어 있어요. 이 휴대폰에서는 한 번만 넣으면 돼요.</p>
+      <VStack gap={2}>
+        <Heading level={1} type="display-2">입장 코드를 넣어 주세요</Heading>
+        <Text color="secondary" size="lg">사감실 앞에 붙어 있어요. 이 휴대폰에서는 한 번만 넣으면 돼요.</Text>
+      </VStack>
       <form action={enter}>
-        <label className="field">
-          <span>입장 코드</span>
-          <input className="input code-input" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} required autoFocus />
-        </label>
-        {m && MSG[m] && <p className="notice error" role="alert" style={{ margin: "12px 0 0" }}>{MSG[m]}</p>}
-        <button className="btn block" style={{ marginTop: 20 }}>들어가기</button>
+        <VStack gap={4}>
+          <Field label="입장 코드" name="code" inputMode="numeric" autoComplete="one-time-code" required autoFocus />
+          <Note msg={m && MSG[m] ? { ok: false, text: MSG[m] } : undefined} />
+          <Submit label="들어가기" size="lg" full />
+        </VStack>
       </form>
       <p className="foot">
         학교 공식 앱이 아니에요. 기숙사 학생이 만든 장부 대신 쓰는 앱이에요.

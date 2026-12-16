@@ -1,6 +1,10 @@
-import Link from "next/link";
-import { Icon } from "@/components/Icon";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Plus } from "lucide-react";
+import { PageHead } from "@/components/Page";
 import { PostCard } from "@/components/PostCard";
+import { LinkTabs } from "@/components/ui";
 import { listPosts } from "@/lib/board";
 import { needStudent } from "@/lib/guard";
 
@@ -15,23 +19,17 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
   const sort = SORTS.find((s) => s.id === q)?.id ?? "new";
   const { c, deviceId } = await needStudent();
   const posts = await listPosts(c, { sort, viewer: deviceId });
+  const write = <div className="fab"><Button href="/board/new" variant="primary" size="lg" label="청원 쓰기" icon={<Plus size="1em" aria-hidden />} /></div>;
 
   return (
-    <main>
-      <header className="top"><h1>청원</h1></header>
-      <nav className="seg rooms-seg" aria-label="정렬">
-        {SORTS.map((s) => (
-          <Link key={s.id} href={s.id === "new" ? "/board" : `/board?sort=${s.id}`} replace aria-current={s.id === sort ? "page" : undefined}>{s.label}</Link>
-        ))}
-      </nav>
-      <div style={{ height: 12 }} />
+    <main className="page">
+      <PageHead title="청원" right={write} />
+      <LinkTabs label="정렬" value={sort} tabs={SORTS.map((s) => ({ value: s.id, label: s.label, href: s.id === "new" ? "/board" : `/board?sort=${s.id}` }))} />
       {posts.length === 0 ? (
-        <p className="empty">{sort === "answered" ? "아직 사감선생님이 답한 글이 없어요." : "첫 청원을 올려 보세요."}</p>
+        <Card><EmptyState title={sort === "answered" ? "아직 사감선생님이 답한 글이 없어요" : "첫 청원을 올려 보세요"} description="동의가 많은 글은 사감선생님이 먼저 봐요." /></Card>
       ) : (
-        <div className="feed">{posts.map((p) => <PostCard key={p.id} p={p} />)}</div>
+        posts.map((p) => <PostCard key={p.id} p={p} />)
       )}
-      <div style={{ height: 88 }} />
-      <Link href="/board/new" className="fab"><Icon name="plus" size={20} />청원 쓰기</Link>
     </main>
   );
 }
