@@ -3,7 +3,7 @@ import { testDb, testStudent } from "./testdb";
 import { adminOutings, cancelOuting, createOuting, myOutings, rejectOuting } from "./outings";
 
 const now = new Date("2026-12-16T10:00:00+09:00");
-const ok = { kind: "외박" as const, reason: "집에 감", leaveAt: "2026-12-18T17:00", returnAt: "2026-12-20T20:00", now };
+const ok = { kind: "외박" as const, reason: "집에 감", leaveAt: "2026-12-16T17:00", returnAt: "2026-12-18T20:00", now };
 
 test("정상 접수", async () => {
   const c = await testDb();
@@ -17,10 +17,20 @@ test("정상 접수", async () => {
 test("복귀가 나감보다 앞이면 invalid, 사유 없어도 invalid, 이상한 구분 invalid", async () => {
   const c = await testDb();
   const a = await testStudent(c, "224", "김민준");
-  expect(await createOuting(c, { ...ok, deviceId: a, returnAt: "2026-12-18T16:00" })).toEqual({ ok: false, reason: "invalid" });
+  expect(await createOuting(c, { ...ok, deviceId: a, returnAt: "2026-12-16T16:00" })).toEqual({ ok: false, reason: "invalid" });
   expect(await createOuting(c, { ...ok, deviceId: a, reason: " " })).toEqual({ ok: false, reason: "invalid" });
   expect(await createOuting(c, { ...ok, deviceId: a, kind: "여행" as never })).toEqual({ ok: false, reason: "invalid" });
   expect(await createOuting(c, { ...ok, deviceId: a, leaveAt: "내일" })).toEqual({ ok: false, reason: "invalid" });
+});
+
+test("당일 신청만: 내일·어제 나가는 신청은 not_today, 한국 날짜 기준", async () => {
+  const c = await testDb();
+  const a = await testStudent(c, "224", "김민준");
+  expect(await createOuting(c, { ...ok, deviceId: a, leaveAt: "2026-12-17T09:00" })).toEqual({ ok: false, reason: "not_today" });
+  expect(await createOuting(c, { ...ok, deviceId: a, leaveAt: "2026-12-15T23:00" })).toEqual({ ok: false, reason: "not_today" });
+  // 한국 00:30 = UTC 전날 15:30. 한국 날짜로 오늘이면 받는다
+  const late = new Date("2026-12-17T00:30:00+09:00");
+  expect((await createOuting(c, { ...ok, deviceId: a, leaveAt: "2026-12-17T01:00", now: late })).ok).toBe(true);
 });
 
 test("이름 없으면 no_identity", async () => {
@@ -57,7 +67,7 @@ test("이번 주 횟수는 같은 호실·이름만, 지난주·취소 제외", 
   for (let i = 0; i < 3; i++) await createOuting(c, { ...ok, deviceId: a });
   const x = await createOuting(c, { ...ok, deviceId: a });
   if (x.ok) await cancelOuting(c, a, x.id);
-  await createOuting(c, { ...ok, deviceId: a, now: new Date("2026-12-09T10:00:00+09:00") }); // 지난주
+  await createOuting(c, { ...ok, deviceId: a, leaveAt: "2026-12-09T17:00", now: new Date("2026-12-09T10:00:00+09:00") }); // 지난주
   const b = await testStudent(c, "225", "이서연");
   await createOuting(c, { ...ok, deviceId: b });
   const list = await adminOutings(c, "2026-12-14", "2026-12-20", now);

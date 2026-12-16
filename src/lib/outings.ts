@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import type { Client, Row } from "@libsql/client";
 import { getIdentity } from "./identity";
-import { weekStart } from "./time";
+import { kstParts, weekStart } from "./time";
 
 export type OutingKind = "외출" | "외박";
 export type Outing = {
@@ -16,10 +16,12 @@ const realLocal = (v: string) => LOCAL.test(v) && new Date(`${v}:00Z`).toISOStri
 export async function createOuting(
   c: Client,
   i: { deviceId: string; kind: OutingKind; reason: string; leaveAt: string; returnAt: string; now: Date },
-): Promise<{ ok: true; id: string } | { ok: false; reason: "no_identity" | "invalid" }> {
+): Promise<{ ok: true; id: string } | { ok: false; reason: "no_identity" | "invalid" | "not_today" }> {
   const reason = i.reason.trim();
   if (!["외출", "외박"].includes(i.kind) || !reason || reason.length > 200) return { ok: false, reason: "invalid" };
   if (!realLocal(i.leaveAt) || !realLocal(i.returnAt) || i.returnAt <= i.leaveAt) return { ok: false, reason: "invalid" };
+  // 당일 신청만: 나가는 날이 신청하는 날(한국 날짜)과 같아야 한다
+  if (i.leaveAt.slice(0, 10) !== kstParts(i.now).ymd) return { ok: false, reason: "not_today" };
   const who = await getIdentity(c, i.deviceId);
   if (!who) return { ok: false, reason: "no_identity" };
   const id = crypto.randomUUID();

@@ -90,11 +90,11 @@ export function Choice({ label, name, options, value }: { label: string; name: s
 }
 
 /** 서버는 datetime-local 모양(YYYY-MM-DDTHH:mm)을 받는다 */
-export function When({ label, name, min }: { label: string; name: string; min?: string }) {
+export function When({ label, name, min, max }: { label: string; name: string; min?: string; max?: string }) {
   const [v, setV] = useState<ISODateTimeString | undefined>(undefined);
   return (
     <>
-      <DateTimeInput label={label} value={v} onChange={setV} min={min as ISODateTimeString | undefined} hourFormat="24h" timeIncrement={10} isRequired />
+      <DateTimeInput label={label} value={v} onChange={setV} min={min as ISODateTimeString | undefined} max={max as ISODateTimeString | undefined} hourFormat="24h" timeIncrement={10} isRequired />
       <input type="hidden" name={name} value={v ? v.slice(0, 16) : ""} />
     </>
   );
