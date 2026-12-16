@@ -10,6 +10,7 @@ import { adminReply } from "@/lib/complaints";
 import { needAdmin } from "@/lib/guard";
 import { unbindIdentity } from "@/lib/identity";
 import { rejectOuting } from "@/lib/outings";
+import { giveEntry, voidEntry } from "@/lib/points";
 import { saveSub, sendTo, sendToAllStudents, sendToMany, type PushSub } from "@/lib/push";
 import { rejectReservation } from "@/lib/reservations";
 import { cleanSlots, getSetting, setSetting } from "@/lib/settings";
@@ -174,4 +175,32 @@ export async function unbind(f: FormData) {
   const c = await needAdmin();
   await unbindIdentity(c, str(f, "deviceId"));
   redirect(`/admin/settings?m=unbound&q=${encodeURIComponent(str(f, "q"))}`);
+}
+
+/* ---------- 상벌점 ---------- */
+
+// back은 /admin/points로 시작하는 주소만 받는다(열린 리다이렉트 방지)
+const pointsBack = (f: FormData) => {
+  const b = str(f, "back");
+  return b.startsWith("/admin/points") ? b : "/admin/points";
+};
+const withMsg = (url: string, m: string) => `${url}${url.includes("?") ? "&" : "?"}m=${m}`;
+
+export async function giveEntryAction(f: FormData) {
+  const c = await needAdmin();
+  const back = pointsBack(f);
+  const kindName = str(f, "kind");
+  const r = await giveEntry(c, {
+    roomNo: str(f, "roomNo"), name: str(f, "name"), kind: kindName, amount: Number(str(f, "amount")),
+    reason: str(f, "reason"), now: new Date(),
+  });
+  if (!r.ok) redirect(withMsg(back, r.reason));
+  after(() => quiet(sendTo(c, r.deviceId, { title: `${kindName}이(가) 기록됐어요`, body: str(f, "reason").slice(0, 60), url: "/points", tag: "points" })));
+  redirect(withMsg(back, "given"));
+}
+
+export async function voidEntryAction(f: FormData) {
+  const c = await needAdmin();
+  await voidEntry(c, str(f, "id"));
+  redirect(withMsg(pointsBack(f), "voided"));
 }
