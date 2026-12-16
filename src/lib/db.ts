@@ -50,7 +50,9 @@ export const SCHEMA: string[] = [
     return_at TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'accepted',
     reject_reason TEXT,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    returned_at TEXT,
+    overdue_notified INTEGER NOT NULL DEFAULT 0
   )`,
   `CREATE INDEX IF NOT EXISTS outings_device ON outings(device_id, created_at)`,
   // who = 기기 ID 또는 'admin'
@@ -79,11 +81,30 @@ export const SCHEMA: string[] = [
     body TEXT NOT NULL, photos TEXT NOT NULL DEFAULT '[]', created_at TEXT NOT NULL, read_by_admin INTEGER NOT NULL DEFAULT 0
   )`,
   `CREATE INDEX IF NOT EXISTS complaint_device ON complaint_msgs(device_id, created_at)`,
+  // 학생 명단(CSV로 올림). 앱에 등록하지 않은 학생도 점호 명렬표에 나오게 한다
+  `CREATE TABLE IF NOT EXISTS roster (room TEXT NOT NULL, name TEXT NOT NULL, grade INTEGER, PRIMARY KEY (room, name))`,
+  // 점호 출석 체크. call_date = 점호한 날(한국 날짜), status: present | absent
+  `CREATE TABLE IF NOT EXISTS roll_marks (
+    call_date TEXT NOT NULL, room_no TEXT NOT NULL, name TEXT NOT NULL, status TEXT NOT NULL, marked_at TEXT NOT NULL,
+    PRIMARY KEY (call_date, room_no, name)
+  )`,
   `CREATE TABLE IF NOT EXISTS login_fails (key TEXT PRIMARY KEY, count INTEGER NOT NULL, first_at TEXT NOT NULL)`,
 ];
 
 export async function applySchema(c: Client): Promise<void> {
   if (SCHEMA.length) await c.batch(SCHEMA, "write");
+  // 예전 DB에는 복귀 확인 칸이 없다: 칸을 더하고, 이미 있던 신청은 돌아온 것으로 보고 알림도 보낸 것으로 친다
+  const cols = await c.execute("PRAGMA table_info(outings)");
+  if (!cols.rows.some((r) => r.name === "returned_at")) {
+    await c.batch(
+      [
+        "ALTER TABLE outings ADD COLUMN returned_at TEXT",
+        "ALTER TABLE outings ADD COLUMN overdue_notified INTEGER NOT NULL DEFAULT 0",
+        "UPDATE outings SET returned_at = created_at, overdue_notified = 1",
+      ],
+      "write",
+    );
+  }
 }
 
 export async function ready(): Promise<Client> {

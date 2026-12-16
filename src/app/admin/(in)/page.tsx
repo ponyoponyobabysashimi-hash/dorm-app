@@ -12,11 +12,12 @@ import { flagged } from "@/lib/board";
 import { adminThreads } from "@/lib/complaints";
 import { localDateTime } from "@/lib/format";
 import { needAdmin } from "@/lib/guard";
-import { adminOutings } from "@/lib/outings";
+import { OverdueList } from "@/components/OverdueList";
+import { adminOutings, overdueOutings } from "@/lib/outings";
 import { roomBoard } from "@/lib/reservations";
 import { ROOMS, seatName, type RoomId } from "@/lib/rooms";
 import { getSetting } from "@/lib/settings";
-import { addDays, kstParts, opDay } from "@/lib/time";
+import { addDays, kstLocal, kstParts, opDay } from "@/lib/time";
 
 function Stat({ href, n, label }: { href: string; n: number; label: string }) {
   return (
@@ -32,12 +33,13 @@ export default async function AdminHome() {
   const today = kstParts(now).ymd;
   const day = opDay(now);
   const rooms = Object.keys(ROOMS) as RoomId[];
-  const [outs, boards, flags, threads, slots] = await Promise.all([
+  const [outs, boards, flags, threads, slots, overdue] = await Promise.all([
     adminOutings(c, today, addDays(today, 6), now),
     Promise.all(rooms.map((r) => roomBoard(c, r, day))),
     flagged(c),
     adminThreads(c),
     getSetting(c, "slots"),
+    overdueOutings(c, kstLocal(now)),
   ]);
   const unread = threads.reduce((n, t) => n + t.unread, 0);
   const slotText = (room: RoomId, id: string) => {
@@ -53,6 +55,11 @@ export default async function AdminHome() {
         <Stat href="/admin/complaints" n={unread} label="새 민원" />
         <Stat href="#outings" n={outs.filter((o) => o.status === "accepted").length} label="외출·외박" />
       </div>
+      {overdue.length > 0 && (
+        <Section title={`복귀 시간이 지난 학생 ${overdue.length}명`}>
+          <OverdueList list={overdue} back="/admin" />
+        </Section>
+      )}
       <div><AdminPush vapidKey={process.env.VAPID_PUBLIC_KEY || ""} /></div>
 
       <div className="cols">

@@ -1,4 +1,4 @@
-// 서버가 켜질 때 한 번, 그 뒤 24시간마다 오래된 예약·외출 기록을 지운다
+// 서버가 켜질 때 한 번, 그 뒤 24시간마다 오래된 예약·외출 기록을 지운다. 5분마다 미복귀 알림
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   const g = globalThis as unknown as { __purge?: NodeJS.Timeout };
@@ -19,6 +19,13 @@ export async function register() {
       })
       .then((r) => console.log("[정리]", JSON.stringify(r)))
       .catch((e) => console.error("[정리 실패]", e));
+  // 5분마다: 돌아올 시간이 지났는데 복귀 확인이 안 된 학생을 사감·학생에게 알림
+  const { notifyOverdue } = await import("./lib/overdue");
+  const overdue = () =>
+    ready()
+      .then((c) => notifyOverdue(c, new Date()))
+      .catch((e) => console.error("[미복귀 알림 실패]", e));
+  (g as { __overdue?: NodeJS.Timeout }).__overdue = setInterval(overdue, 5 * 60_000);
   g.__purge = setInterval(tick, 24 * 60 * 60_000);
   setTimeout(tick, 10_000);
 }

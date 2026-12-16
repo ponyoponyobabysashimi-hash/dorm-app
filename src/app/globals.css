@@ -150,9 +150,18 @@ body { background: var(--color-background-body); word-break: keep-all; overflow-
 .roll { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .roll-room { border: 1px solid var(--color-border); border-radius: 8px; padding: 8px 10px; background: var(--color-background-surface); break-inside: avoid; }
 .roll-room b { display: block; font-variant-numeric: tabular-nums; margin-bottom: 4px; }
-.roll-room li { list-style: none; display: flex; align-items: center; gap: 6px; padding: 2px 0; }
-.roll-room li::before { content: ""; width: 12px; height: 12px; border: 1.5px solid var(--color-text-secondary); border-radius: 3px; flex: none; }
-.roll-room ul { margin: 0; padding: 0; }
+.roll-name { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 2px 0; background: none; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.roll-name i { width: 16px; height: 16px; flex: none; border: 1.5px solid var(--color-text-secondary); border-radius: 4px; display: grid; place-items: center; font-size: 12px; font-style: normal; line-height: 1; }
+.roll-name small { margin-left: auto; font-size: 12px; color: var(--color-text-secondary); }
+.roll-name[data-s="present"] i { background: var(--color-accent); border-color: var(--color-accent); color: #fff; }
+.roll-name[data-s="present"] i::after { content: "✓"; }
+.roll-name[data-s="absent"] { color: var(--color-error); font-weight: 600; }
+.roll-name[data-s="absent"] i { border-color: var(--color-error); color: var(--color-error); }
+.roll-name[data-s="absent"] i::after { content: "✕"; }
+.roll-name[data-s="absent"] small { color: var(--color-error); }
+.roll-sum { margin: 0; font-size: 14px; color: var(--color-text-secondary); }
+.roll-sum b { color: var(--color-text-primary, inherit); font-variant-numeric: tabular-nums; }
+.roll-sum .bad, .roll-sum b.bad { color: var(--color-error); }
 .roll-room.empty { opacity: .6; }
 @media print {
   .bottom-tabs, .side-only, .no-print { display: none !important; }

@@ -9,7 +9,9 @@ import { answerPost, createNotice, deleteItem, setHidden, updateNotice } from "@
 import { adminReply } from "@/lib/complaints";
 import { needAdmin } from "@/lib/guard";
 import { unbindIdentity } from "@/lib/identity";
-import { rejectOuting } from "@/lib/outings";
+import { confirmReturn, rejectOuting } from "@/lib/outings";
+import { markAllPresent, setMark, type Mark } from "@/lib/rollcall";
+import { decodeCsv, parseRoster, replaceRoster } from "@/lib/roster";
 import { saveSub, sendTo, sendToAllStudents, sendToMany, type PushSub } from "@/lib/push";
 import { rejectReservation } from "@/lib/reservations";
 import { cleanSlots, getSetting, setSetting } from "@/lib/settings";
@@ -174,4 +176,48 @@ export async function unbind(f: FormData) {
   const c = await needAdmin();
   await unbindIdentity(c, str(f, "deviceId"));
   redirect(`/admin/settings?m=unbound&q=${encodeURIComponent(str(f, "q"))}`);
+}
+
+/* ---------- 점호·복귀 확인·명단 ---------- */
+
+// 돌아갈 주소는 /admin/ 안의 주소만 받는다
+const adminBack = (f: FormData, fallback: string) => {
+  const b = str(f, "back");
+  return b.startsWith("/admin") && !b.startsWith("//") ? b : fallback;
+};
+
+export async function markRoll(date: string, room: string, name: string, status: Mark | null): Promise<boolean> {
+  const c = await needAdmin();
+  return setMark(c, String(date), String(room), String(name), status, new Date());
+}
+
+export async function markAllAction(f: FormData) {
+  const c = await needAdmin();
+  const back = adminBack(f, "/admin/rollcall");
+  const at = str(f, "at");
+  if (!/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/.test(at)) redirect(back);
+  await markAllPresent(c, at, new Date());
+  redirect(back);
+}
+
+export async function confirmReturnAction(f: FormData) {
+  const c = await needAdmin();
+  await confirmReturn(c, str(f, "id"), new Date());
+  revalidatePath("/admin", "layout");
+  redirect(adminBack(f, "/admin"));
+}
+
+export async function importRoster(f: FormData) {
+  const c = await needAdmin();
+  const file = f.get("file");
+  let text = str(f, "csv");
+  if (file instanceof File && file.size > 0) {
+    if (file.size > 1_000_000) redirect("/admin/settings?m=roster_big");
+    text = decodeCsv(new Uint8Array(await file.arrayBuffer()));
+  }
+  const r = parseRoster(text);
+  if (!r.ok) redirect(`/admin/settings?m=roster_bad&e=${encodeURIComponent(r.errors.join("\n"))}`);
+  if (r.rows.length > 1000) redirect("/admin/settings?m=roster_big");
+  await replaceRoster(c, r.rows);
+  redirect(`/admin/settings?m=roster_saved&n=${r.rows.length}`);
 }

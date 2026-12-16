@@ -2,8 +2,8 @@ import type { Client } from "@libsql/client";
 
 export type Identity = { room: string; name: string };
 
-const ROOM = /^[1-6]\d{2}$/; // 1~6층, 2인실
-const NAME = /^[가-힣a-zA-Z ]{1,10}$/;
+export const ROOM = /^[1-6]\d{2}$/; // 1~6층, 2인실
+export const NAME = /^[가-힣a-zA-Z ]{1,10}$/;
 
 export async function getIdentity(c: Client, deviceId: string): Promise<Identity | null> {
   const r = await c.execute({ sql: "SELECT room, name FROM devices WHERE id = ? AND room IS NOT NULL", args: [deviceId] });

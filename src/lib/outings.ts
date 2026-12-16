@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import type { Client, Row } from "@libsql/client";
 import { getIdentity } from "./identity";
-import { kstParts, weekStart } from "./time";
+import { kstLocal, kstParts, weekStart } from "./time";
 
 export type OutingKind = "외출" | "외박";
 export type Outing = {
@@ -74,4 +74,34 @@ export async function adminOutings(c: Client, from: string, to: string, now: Dat
     args: [since, `${to}T23:59`, `${from}T00:00`],
   });
   return r.rows.map((x) => ({ ...toOuting(x), weekCount: Number(x.week_count) }));
+}
+
+/** 사감 전용: 학생이 돌아온 것을 확인. 접수된 신청에서 처음 한 번만 */
+export async function confirmReturn(c: Client, id: string, now: Date): Promise<boolean> {
+  const r = await c.execute({
+    sql: "UPDATE outings SET returned_at = ? WHERE id = ? AND status = 'accepted' AND returned_at IS NULL",
+    args: [now.toISOString(), id],
+  });
+  return r.rowsAffected > 0;
+}
+
+/** 돌아올 시간(`nowLocal`, 한국 시간 YYYY-MM-DDTHH:mm)이 지났는데 복귀 확인이 안 된 접수 신청. 오래 지난 것부터 */
+export async function overdueOutings(c: Client, nowLocal: string): Promise<Outing[]> {
+  const r = await c.execute({
+    sql: "SELECT * FROM outings WHERE status = 'accepted' AND returned_at IS NULL AND return_at <= ? ORDER BY return_at",
+    args: [nowLocal],
+  });
+  return r.rows.map(toOuting);
+}
+
+/** 알림을 아직 안 보낸 미복귀 신청을 찾아 "보냄"으로 표시하고 돌려준다(두 번 알리지 않는다). grace분 기다린 뒤부터 센다 */
+export async function claimOverdue(c: Client, now: Date, graceMin: number): Promise<Outing[]> {
+  const limit = kstLocal(new Date(now.getTime() - graceMin * 60_000));
+  const r = await c.execute({
+    sql: `UPDATE outings SET overdue_notified = 1
+          WHERE status = 'accepted' AND returned_at IS NULL AND overdue_notified = 0 AND return_at <= ?
+          RETURNING *`,
+    args: [limit],
+  });
+  return r.rows.map(toOuting);
 }
