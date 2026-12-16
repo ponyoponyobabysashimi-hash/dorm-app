@@ -88,6 +88,13 @@ export const SCHEMA: string[] = [
     call_date TEXT NOT NULL, room_no TEXT NOT NULL, name TEXT NOT NULL, status TEXT NOT NULL, marked_at TEXT NOT NULL,
     PRIMARY KEY (call_date, room_no, name)
   )`,
+  // 상벌점·조치 기록. kind: 상점 | 벌점 | 주의 | 경고 | 명령퇴사 (뒤 셋은 amount 0). 학생은 (호실, 이름)으로 묶는다.
+  `CREATE TABLE IF NOT EXISTS point_log (
+    id TEXT PRIMARY KEY, room_no TEXT NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL, amount INTEGER NOT NULL,
+    reason TEXT NOT NULL, voided INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS point_student ON point_log(room_no, name, created_at)`,
+
   `CREATE TABLE IF NOT EXISTS login_fails (key TEXT PRIMARY KEY, count INTEGER NOT NULL, first_at TEXT NOT NULL)`,
 ];
 

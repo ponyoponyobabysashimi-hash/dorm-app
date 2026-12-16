@@ -36,3 +36,12 @@ export const DEFAULT_REPORT_THRESHOLD = 5; // 신고가 이만큼 쌓이면 글�
 export const ROLLCALL_TIME = "23:30"; // 점호 명렬표를 처음 열 때 기준 시각 (사감 화면에서 바꿔 볼 수 있음)
 
 export const OVERDUE_GRACE_MIN = 10; // 돌아올 시간이 지나고 이만큼(분) 기다려도 복귀 확인이 안 되면 알림
+/** 상벌점 단계. 현재 벌점(벌점 합 - 상점 합, 0 밑으로는 안 내려감)이 `at` 이상이면 사감 화면에 대상이라고 뜬다.
+ *  뜨기만 할 뿐, 주의·경고·명령퇴사는 사감선생님이 직접 준다. 숫자는 예시이니 학교 규정에 맞게 고칠 것. */
+export const POINT_STAGES = [
+  { at: 5, label: "주의 대상" },
+  { at: 10, label: "경고 대상" },
+  { at: 15, label: "명령퇴사 검토" },
+];
+export const MAX_POINT = 20; // 한 번에 줄 수 있는 점수 상한
+
