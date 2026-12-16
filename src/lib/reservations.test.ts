@@ -78,7 +78,7 @@ test("자정 넘는 시간대: 01:30에 예약 가능, 운영일은 전날", asy
 test("이미 끝난 시간대는 closed", async () => {
   const c = await testDb();
   const a = await student(c);
-  expect(await reserve(c, { ...base, deviceId: a, now: kst("2026-12-16T10:05") })).toEqual({ ok: false, reason: "closed" });
+  expect(await reserve(c, { ...base, deviceId: a, now: kst("2026-12-16T22:05") })).toEqual({ ok: false, reason: "closed" });
 });
 
 test("남의 예약 취소 불가, 내 예약은 취소", async () => {

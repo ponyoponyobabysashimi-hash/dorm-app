@@ -38,7 +38,7 @@ const WHY: Record<string, string> = {
 type Props = {
   room: RoomId; label: string; seats: Seat[] | null; rules: string[];
   slots: (Slot & { past: boolean })[]; slotId: string; open: boolean;
-  taken: BoardItem[]; mine: MyReservation[]; allSlots: Slot[];
+  taken: BoardItem[]; mine: MyReservation[]; allSlots: Slot[]; cap: number; // 0 = 정원 없음
 };
 
 export function RoomView(p: Props) {
@@ -56,6 +56,7 @@ export function RoomView(p: Props) {
   const slot = p.slots.find((s) => s.id === p.slotId);
   const takenBy = new Map(p.taken.map((t) => [t.seat ?? "", t]));
   const myHere = p.taken.find((t) => t.mine);
+  const full = p.cap > 0 && p.taken.length >= p.cap;
   const slotText = (id: string) => {
     const s = p.allSlots.find((x) => x.id === id);
     return s ? `${s.start}~${s.end}` : "";
@@ -129,7 +130,7 @@ export function RoomView(p: Props) {
       )}
 
       {slot && !p.seats && (
-        <Section title={`${slot.start}~${slot.end} 신청 ${p.taken.length}명`}>
+        <Section title={`${slot.start}~${slot.end} 신청 ${p.taken.length}명${p.cap ? ` / 정원 ${p.cap}명` : ""}`}>
           <Card padding={1}>
             {p.taken.length ? (
               <List hasDividers>
@@ -143,8 +144,8 @@ export function RoomView(p: Props) {
           </Card>
           {!myHere && (
             <Button
-              variant="primary" size="lg" width="100%" label="이 시간 신청하기"
-              isDisabled={busy || slot.past || !p.open} onClick={() => { setMsg(null); setPick(null); }}
+              variant="primary" size="lg" width="100%" label={full ? "정원이 다 찼어요" : "이 시간 신청하기"}
+              isDisabled={busy || slot.past || !p.open || full} onClick={() => { setMsg(null); setPick(null); }}
             />
           )}
         </Section>

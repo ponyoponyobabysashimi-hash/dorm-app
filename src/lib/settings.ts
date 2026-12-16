@@ -12,11 +12,12 @@ type Settings = {
 };
 export type SettingKey = keyof Settings;
 
-// 시간대 처음 값은 대표가 말한 "대충 이런 식" 값. 실제 값은 사감선생님이 앱에서 고친다.
+// 특별실 시간대(2026-12-16 대표): 저녁 9~10, 10~11:30, 밤 12~1, 1~2. 사감선생님이 앱에서 고칠 수 있다.
 const defaultSlots = (): Slot[] => [
-  { id: "s1", start: "09:00", end: "10:00" },
-  { id: "s2", start: "10:00", end: "11:30" },
-  { id: "s3", start: "12:00", end: "13:00" },
+  { id: "s1", start: "21:00", end: "22:00" },
+  { id: "s2", start: "22:00", end: "23:30" },
+  { id: "s3", start: "00:00", end: "01:00" },
+  { id: "s4", start: "01:00", end: "02:00" },
 ];
 
 const DEFAULTS: { [K in SettingKey]: () => Settings[K] } = {
@@ -24,7 +25,7 @@ const DEFAULTS: { [K in SettingKey]: () => Settings[K] } = {
   code_version: () => 1,
   report_threshold: () => 5,
   slots: () => ({ info: defaultSlots(), seminar: defaultSlots(), gym: defaultSlots() }),
-  gym_capacity: () => 0,
+  gym_capacity: () => 8, // 체력단련실 최대 8명(2026-12-16 대표)
 };
 
 export async function getSetting<K extends SettingKey>(c: Client, key: K): Promise<Settings[K]> {
