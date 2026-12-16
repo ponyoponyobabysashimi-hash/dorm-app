@@ -145,3 +145,16 @@ body { background: var(--color-background-body); word-break: keep-all; overflow-
 .stat.hot b::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 6px; vertical-align: 6px; border-radius: 50%; background: var(--lamp); }
 .slot-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
 .slots > * { flex: none; }
+
+/* ---------- 점호 명렬표 ---------- */
+.roll { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.roll-room { border: 1px solid var(--color-border); border-radius: 8px; padding: 8px 10px; background: var(--color-background-surface); break-inside: avoid; }
+.roll-room b { display: block; font-variant-numeric: tabular-nums; margin-bottom: 4px; }
+.roll-room li { list-style: none; display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+.roll-room li::before { content: ""; width: 12px; height: 12px; border: 1.5px solid var(--color-text-secondary); border-radius: 3px; flex: none; }
+.roll-room ul { margin: 0; padding: 0; }
+.roll-room.empty { opacity: .6; }
+@media print {
+  .bottom-tabs, .side-only, .no-print { display: none !important; }
+  .page { max-width: none; padding: 0; }
+}

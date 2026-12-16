@@ -32,3 +32,5 @@ export const DEFAULT_SLOTS = [
 
 export const DEFAULT_GYM_CAPACITY = 8; // 체력단련실 한 시간대 최대 인원 (0 = 제한 없음)
 export const DEFAULT_REPORT_THRESHOLD = 5; // 신고가 이만큼 쌓이면 글을 자동으로 가림
+
+export const ROLLCALL_TIME = "23:30"; // 점호 명렬표를 처음 열 때 기준 시각 (사감 화면에서 바꿔 볼 수 있음)
