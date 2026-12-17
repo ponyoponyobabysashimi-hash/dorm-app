@@ -12,7 +12,7 @@ import { unbindIdentity } from "@/lib/identity";
 import { confirmReturn, rejectOuting } from "@/lib/outings";
 import { markAllPresent, setMark, type Mark } from "@/lib/rollcall";
 import { decodeCsv, parseRoster, replaceRoster } from "@/lib/roster";
-import { giveEntry, voidEntry } from "@/lib/points";
+import { decideView, giveEntry, voidEntry } from "@/lib/points";
 
 import { saveSub, sendTo, sendToAllStudents, sendToMany, type PushSub } from "@/lib/push";
 import { rejectReservation } from "@/lib/reservations";
@@ -242,7 +242,7 @@ export async function giveEntryAction(f: FormData) {
     reason: str(f, "reason"), now: new Date(),
   });
   if (!r.ok) redirect(withMsg(back, r.reason));
-  after(() => quiet(sendTo(c, r.deviceId, { title: `${kindName}이(가) 기록됐어요`, body: str(f, "reason").slice(0, 60), url: "/points", tag: "points" })));
+  after(() => quiet(sendTo(c, r.deviceId, { title: "상벌점 기록이 있어요", body: "내용은 홈의 '내 상벌점' 카드에서 사감선생님께 보여달라고 요청하면 볼 수 있어요.", url: "/", tag: "points" })));
   redirect(withMsg(back, "given"));
 }
 
@@ -250,4 +250,16 @@ export async function voidEntryAction(f: FormData) {
   const c = await needAdmin();
   await voidEntry(c, str(f, "id"));
   redirect(withMsg(pointsBack(f), "voided"));
+}
+
+export async function decideViewAction(f: FormData) {
+  const c = await needAdmin();
+  const show = str(f, "show") === "1";
+  const r = await decideView(c, str(f, "id"), show, new Date());
+  if (r) {
+    after(() => quiet(sendTo(c, r.deviceId, show
+      ? { title: "상벌점을 볼 수 있어요", body: "지금 열어 두었어요. 시간이 지나면 다시 닫혀요.", url: "/", tag: "points" }
+      : { title: "상벌점 열람 요청이 거절됐어요", body: "자세한 내용은 사감선생님께 직접 물어봐 주세요.", url: "/", tag: "points" })));
+  }
+  redirect(withMsg("/admin/points", r ? (show ? "view_shown" : "view_declined") : "view_gone"));
 }

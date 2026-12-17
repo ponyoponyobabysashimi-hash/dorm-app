@@ -6,7 +6,8 @@ import { Heading } from "@astryxdesign/core/Heading";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { Text } from "@astryxdesign/core/Text";
 import { Armchair, DoorOpen, Pin } from "lucide-react";
-import { PageHead, Section } from "@/components/Page";
+import { Note, PageHead, Section } from "@/components/Page";
+import { PointsCard } from "@/components/PointsCard";
 import { listNotices } from "@/lib/board";
 import { ago, localDateTime } from "@/lib/format";
 import { needStudent } from "@/lib/guard";
@@ -16,7 +17,13 @@ import { ROOMS, seatName } from "@/lib/rooms";
 import { getSetting } from "@/lib/settings";
 import { kstLocal, opDay } from "@/lib/time";
 
-export default async function Home() {
+const MSG: Record<string, { ok: boolean; text: string }> = {
+  requested: { ok: true, text: "사감선생님께 요청했어요. 열어 주시면 알림이 가요." },
+  already_pending: { ok: false, text: "이미 요청했어요. 사감선생님이 확인할 때까지 기다려 주세요." },
+};
+
+export default async function Home({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
+  const { m } = await searchParams;
   const { c, deviceId, me } = await needStudent();
   const now = new Date();
   const [notices, res, outs, slots] = await Promise.all([
@@ -37,6 +44,9 @@ export default async function Home() {
   return (
     <main className="page">
       <PageHead title="공지" right={<span className="me">{me.room}호 {me.name}</span>} />
+
+      <Note msg={m ? MSG[m] : undefined} />
+      <PointsCard c={c} deviceId={deviceId} room={me.room} name={me.name} now={now} />
 
       {(mine.length > 0 || liveOuts.length > 0) && (
         <Section title="다가오는 내 신청">

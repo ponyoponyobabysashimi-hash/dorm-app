@@ -10,6 +10,7 @@ import { moderateItem } from "@/lib/moderation";
 import { cancelOuting, createOuting, type OutingKind } from "@/lib/outings";
 import { sendToAdmin } from "@/lib/push";
 import { cancelReservation, reserve, type ReserveResult } from "@/lib/reservations";
+import { requestView } from "@/lib/points";
 import { isRoomId } from "@/lib/rooms";
 import { saveJpeg } from "@/lib/uploads";
 
@@ -106,4 +107,13 @@ export async function sendMessage(f: FormData) {
   if (!r.ok) redirect(`/me?m=${r.reason}`);
   after(() => sendToAdmin(c, { title: `새 민원 · ${me.room}호 ${me.name}`, body: str(f, "body").slice(0, 60), url: "/admin/complaints", tag: "complaint" }).catch(() => 0));
   redirect("/me");
+}
+
+/* ---------- 상벌점 열람 요청 ---------- */
+
+export async function requestPoints() {
+  const { c, deviceId, me } = await needStudent();
+  const r = await requestView(c, { deviceId, roomNo: me.room, name: me.name, now: new Date() });
+  if (r.ok) after(() => sendToAdmin(c, { title: `상벌점 열람 요청 · ${me.room}호 ${me.name}`, body: "상벌점 화면에서 보여주기·거절을 골라 주세요.", url: "/admin/points", tag: "points-req" }).catch(() => 0));
+  redirect(r.ok ? "/?m=requested" : "/?m=already_pending");
 }

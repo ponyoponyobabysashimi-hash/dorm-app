@@ -69,3 +69,23 @@ test("학생은 남의 기록을 못 본다(호실·이름으로만 묶임) + �
 test("단계는 기준 점수 이상에서 가장 높은 것", () => {
   expect([0, 4, 5, 9, 10, 15, 30].map(stageOf)).toEqual([null, null, "주의 대상", "주의 대상", "경고 대상", "명령퇴사 검토", "명령퇴사 검토"]);
 });
+
+test("열람 요청: 요청 → 사감이 열어 주면 시간 안에만 열림, 거절·중복 처리", async () => {
+  const { requestView, decideView, myLatestRequest, pendingRequests } = await import("./points");
+  const c = await testDb();
+  const dev = await testStudent(c, "224", "김민준");
+  expect(await myLatestRequest(c, dev, now)).toBeNull();
+  const r = await requestView(c, { deviceId: dev, roomNo: "224", name: "김민준", now });
+  if (!r.ok) throw new Error();
+  expect(await requestView(c, { deviceId: dev, roomNo: "224", name: "김민준", now })).toEqual({ ok: false, reason: "already_pending" });
+  expect((await myLatestRequest(c, dev, now))?.open).toBe(false);
+  expect(await pendingRequests(c)).toHaveLength(1);
+  expect(await decideView(c, r.id, true, now)).toEqual({ deviceId: dev });
+  expect(await decideView(c, r.id, false, now)).toBeNull(); // 이미 처리됨
+  expect((await myLatestRequest(c, dev, new Date(now.getTime() + 10 * 60_000)))?.open).toBe(true);
+  expect((await myLatestRequest(c, dev, new Date(now.getTime() + 31 * 60_000)))?.open).toBe(false);
+  const r2 = await requestView(c, { deviceId: dev, roomNo: "224", name: "김민준", now });
+  if (!r2.ok) throw new Error();
+  await decideView(c, r2.id, false, now);
+  expect((await myLatestRequest(c, dev, now))).toMatchObject({ status: "declined", open: false });
+});

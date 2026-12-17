@@ -4,12 +4,12 @@ import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Heading } from "@astryxdesign/core/Heading";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { VStack } from "@astryxdesign/core/VStack";
-import { giveEntryAction, voidEntryAction } from "@/app/admin/actions";
+import { decideViewAction, giveEntryAction, voidEntryAction } from "@/app/admin/actions";
 import { Note, PageHead, Section } from "@/components/Page";
 import { Area, Choice, Field, Num, Submit } from "@/components/ui";
 import { localDateTime } from "@/lib/format";
 import { needAdmin } from "@/lib/guard";
-import { ledger, summary } from "@/lib/points";
+import { ledger, pendingRequests, summary } from "@/lib/points";
 import { kstLocal } from "@/lib/time";
 import { MAX_POINT } from "@/config";
 
@@ -17,6 +17,9 @@ const MSG: Record<string, { ok: boolean; text: string }> = {
   given: { ok: true, text: "기록했어요. 학생에게 알림이 가요." },
   voided: { ok: true, text: "기록을 취소했어요." },
   invalid: { ok: false, text: `구분·점수(1~${MAX_POINT})·사유를 확인해 주세요.` },
+  view_shown: { ok: true, text: "열어 줬어요. 학생이 잠깐 볼 수 있어요." },
+  view_declined: { ok: true, text: "거절했어요. 학생에게 알림이 가요." },
+  view_gone: { ok: false, text: "이미 처리된 요청이에요." },
   unknown_student: { ok: false, text: "등록된 학생이 아니에요." },
 };
 
@@ -24,6 +27,7 @@ export default async function AdminPoints({ searchParams }: { searchParams: Prom
   const { q = "", s, m } = await searchParams;
   const c = await needAdmin();
   const list = await ledger(c, q);
+  const reqs = await pendingRequests(c);
   const [roomNo, name] = (s ?? "").split("|");
   const picked = roomNo && name ? list.find((x) => x.roomNo === roomNo && x.name === name) ?? (await ledger(c, name)).find((x) => x.roomNo === roomNo && x.name === name) : undefined;
   const detail = picked ? await summary(c, picked.roomNo, picked.name) : null;
@@ -33,6 +37,31 @@ export default async function AdminPoints({ searchParams }: { searchParams: Prom
     <main className="page wide">
       <PageHead title="상벌점" />
       <Note msg={m ? MSG[m] : undefined} />
+      {reqs.length > 0 && (
+        <Section title={`열람 요청 ${reqs.length}건`}>
+          <Card padding={1}>
+            <List hasDividers>
+              {reqs.map((r) => (
+                <ListItem
+                  key={r.id} label={`${r.roomNo}호 ${r.name}`}
+                  description={`${localDateTime(kstLocal(new Date(r.createdAt)))}에 요청`}
+                  endContent={(
+                    <div style={{ display: "flex", gap: 8 }}>
+                      {[["1", "보여주기", "primary"], ["0", "거절", "secondary"]].map(([v, l, k]) => (
+                        <form key={v} action={decideViewAction}>
+                          <input type="hidden" name="id" value={r.id} />
+                          <input type="hidden" name="show" value={v} />
+                          <Submit label={l} variant={k as "primary" | "secondary"} size="sm" />
+                        </form>
+                      ))}
+                    </div>
+                  )}
+                />
+              ))}
+            </List>
+          </Card>
+        </Section>
+      )}
       <div className="cols">
         <VStack gap={4}>
           <Card>

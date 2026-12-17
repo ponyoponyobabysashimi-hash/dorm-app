@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import type { Client } from "@libsql/client";
-import { MAX_POINT, POINT_STAGES } from "@/config";
+import { MAX_POINT, POINT_STAGES, POINT_VIEW_MINUTES } from "@/config";
 
 export const POINT_KINDS = ["상점", "벌점"] as const;
 export const ACTION_KINDS = ["주의", "경고", "명령퇴사"] as const;
@@ -90,4 +90,51 @@ export async function ledger(c: Client, q = ""): Promise<Student[]> {
     };
   });
   return list.sort((a, b) => b.current - a.current || a.roomNo.localeCompare(b.roomNo) || a.name.localeCompare(b.name, "ko"));
+}
+
+/* ---------- 열람 요청: 학생은 요청해야만 볼 수 있고, 사감이 열어 주면 잠깐만 열린다 ---------- */
+
+export type ViewRequest = { id: string; roomNo: string; name: string; status: "pending" | "shown" | "declined"; createdAt: string; viewUntil: string | null };
+
+const toReq = (x: Record<string, unknown>): ViewRequest => ({
+  id: String(x.id), roomNo: String(x.room_no), name: String(x.name), status: String(x.status) as ViewRequest["status"],
+  createdAt: String(x.created_at), viewUntil: x.view_until ? String(x.view_until) : null,
+});
+
+/** 학생: 보고 싶다고 요청. 이미 기다리는 요청이 있으면 새로 만들지 않는다 */
+export async function requestView(
+  c: Client, i: { deviceId: string; roomNo: string; name: string; now: Date },
+): Promise<{ ok: true; id: string } | { ok: false; reason: "already_pending" }> {
+  const p = await c.execute({ sql: "SELECT id FROM point_requests WHERE device_id = ? AND status = 'pending'", args: [i.deviceId] });
+  if (p.rows.length) return { ok: false, reason: "already_pending" };
+  const id = crypto.randomUUID();
+  await c.execute({
+    sql: "INSERT INTO point_requests (id, device_id, room_no, name, created_at) VALUES (?, ?, ?, ?, ?)",
+    args: [id, i.deviceId, i.roomNo, i.name, i.now.toISOString()],
+  });
+  return { ok: true, id };
+}
+
+/** 사감: 요청을 열어 준다(보여주기) 또는 거절. 기다리는 요청만 처리된다. 학생 기기 ID를 돌려준다(알림용) */
+export async function decideView(c: Client, id: string, show: boolean, now: Date): Promise<{ deviceId: string } | null> {
+  const until = show ? new Date(now.getTime() + POINT_VIEW_MINUTES * 60_000).toISOString() : null;
+  const r = await c.execute({
+    sql: "UPDATE point_requests SET status = ?, decided_at = ?, view_until = ? WHERE id = ? AND status = 'pending' RETURNING device_id",
+    args: [show ? "shown" : "declined", now.toISOString(), until, id],
+  });
+  return r.rows.length ? { deviceId: String(r.rows[0].device_id) } : null;
+}
+
+/** 사감: 기다리는 요청(오래된 순) */
+export async function pendingRequests(c: Client): Promise<ViewRequest[]> {
+  const r = await c.execute("SELECT * FROM point_requests WHERE status = 'pending' ORDER BY created_at");
+  return r.rows.map(toReq);
+}
+
+/** 학생: 가장 최근 요청 하나. 열린 시간이 지났으면 expired 로 알려 준다 */
+export async function myLatestRequest(c: Client, deviceId: string, now: Date): Promise<(ViewRequest & { open: boolean }) | null> {
+  const r = await c.execute({ sql: "SELECT * FROM point_requests WHERE device_id = ? ORDER BY created_at DESC LIMIT 1", args: [deviceId] });
+  if (!r.rows.length) return null;
+  const q = toReq(r.rows[0]);
+  return { ...q, open: q.status === "shown" && !!q.viewUntil && new Date(q.viewUntil) > now };
 }

@@ -94,6 +94,12 @@ export const SCHEMA: string[] = [
     reason TEXT NOT NULL, voided INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS point_student ON point_log(room_no, name, created_at)`,
+  // 상벌점 열람 요청. 학생이 요청하면 사감이 '보여주기'(view_until까지 열림) 또는 '거절'. status: pending | shown | declined
+  `CREATE TABLE IF NOT EXISTS point_requests (
+    id TEXT PRIMARY KEY, device_id TEXT NOT NULL, room_no TEXT NOT NULL, name TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL, decided_at TEXT, view_until TEXT
+  )`,
+  `CREATE INDEX IF NOT EXISTS point_req_device ON point_requests(device_id, created_at)`,
 
   `CREATE TABLE IF NOT EXISTS login_fails (key TEXT PRIMARY KEY, count INTEGER NOT NULL, first_at TEXT NOT NULL)`,
 ];

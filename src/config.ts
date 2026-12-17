@@ -43,5 +43,6 @@ export const POINT_STAGES = [
   { at: 10, label: "경고 대상" },
   { at: 15, label: "명령퇴사 검토" },
 ];
+export const POINT_VIEW_MINUTES = 30; // 사감이 '보여주기'를 누르면 학생이 상벌점을 볼 수 있는 시간
 export const MAX_POINT = 20; // 한 번에 줄 수 있는 점수 상한
 

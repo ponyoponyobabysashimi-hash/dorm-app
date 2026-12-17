@@ -16,7 +16,6 @@ const STUDENT: Tab[] = [
   { href: "/rooms/info", label: "예약", icon: Armchair, match: (p) => p.startsWith("/rooms") },
   { href: "/out", label: "외출", icon: DoorOpen, match: (p) => p.startsWith("/out") },
   { href: "/board", label: "청원", icon: MessagesSquare, match: (p) => p.startsWith("/board") },
-  { href: "/points", label: "상벌점", icon: Scale, match: (p) => p.startsWith("/points") },
   { href: "/me", label: "민원", icon: Mail, match: (p) => p.startsWith("/me") },
 ];
 
